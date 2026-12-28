@@ -9,6 +9,7 @@ SPEEDS = (0.5, 0.75, 1.0)
 # Characters that a voice reads in one second. Provisional; docs/requirements.md says where they are decided.
 PACE = {"ja": 6.5, "en": 14.0}
 LONGEST = {"ja": 60, "en": 130}
+LONGEST_TITLE = 100  # characters; the limit of YouTube
 
 NARRATION = {
     "type": "object",
@@ -76,6 +77,8 @@ def problems(plan, analysis, language, has_player):
     plays = [segment for segment in segments if segment["kind"] == "play"]
     if len(plays) != 1:
         found.append(f"There must be exactly one play segment, so that the song is never cut. Found {len(plays)}.")
+    if len(plan["video_title"]) > LONGEST_TITLE:
+        found.append(f"video_title has {len(plan['video_title'])} characters; YouTube takes {LONGEST_TITLE}.")
     if not 1 <= len(plan.get("points", [])) <= 4:
         found.append("Give one to four points.")
     for number, segment in enumerate(segments, 1):
@@ -143,14 +146,16 @@ def offline(project, analysis):
     ja = project.language == "ja"
     first = busiest(analysis)
     title = project.title
+    hello = f"今回の曲は、{title}です。" if ja else f"This time we look at {title}."
+    if len(hello) > LONGEST[project.language]:
+        hello = "今回の曲は、こちらです。" if ja else "Let's look at this song."
     return {
-        "video_title": f"{title} {project.chart}".strip(),
+        "video_title": f"{title} {project.chart}".strip()[:LONGEST_TITLE],
         "summary": title,
         "points": ["足の動きが最も多い場面をスローで確認"] if ja else ["The busiest steps in slow motion"],
         "segments": [
             {"kind": "card", "heading": title, "body": project.chart, "start": 0, "end": 4, "narration": [
-                {"at": 0.4, "text": f"今回の曲は、{title}です。" if ja else f"This time we look at {title}.",
-                 "basis": "project"}]},
+                {"at": 0.4, "text": hello, "basis": "project"}]},
             {"kind": "play", "heading": "プレー" if ja else "Play", "start": analysis["start"],
              "end": analysis["end"], "narration": []},
             {"kind": "replay", "heading": "スロー" if ja else "Slow motion", "start": first,
