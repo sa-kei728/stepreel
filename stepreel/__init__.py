@@ -1,4 +1,4 @@
-"""Turns footage of a dance rhythm game into a narrated commentary video."""
+"""Turns footage of a dance rhythm game into a video of one song with narration."""
 
 
 class StepreelError(Exception):

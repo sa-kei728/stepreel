@@ -70,8 +70,11 @@ def normalize(plan, analysis):
     return plan
 
 
-def problems(plan, analysis, language, has_player):
-    """Return what breaks the rules of the edit, as sentences that a person or the AI can act on."""
+def problems(plan, analysis, language, has_player, slow=True):
+    """Return what breaks the rules of the edit, as sentences that a person or the AI can act on.
+
+    `slow` says whether replays are allowed. They always are in a plan that a person has corrected.
+    """
     found = []
     segments = plan.get("segments", [])
     plays = [segment for segment in segments if segment["kind"] == "play"]
@@ -89,6 +92,8 @@ def problems(plan, analysis, language, has_player):
                 found.append(f"{where}: start is 0 and end is 2 to 15 seconds.")
         elif segment["start"] < analysis["start"] or segment["end"] > analysis["end"] + 0.01:
             found.append(f"{where}: stay between {analysis['start']:.1f} and {analysis['end']:.1f}.")
+        if segment["kind"] == "replay" and not slow:
+            found.append(f"{where}: leave out every replay. This video has no slow motion.")
         if segment["kind"] == "play" and length < 5:
             found.append(f"{where}: the play is shorter than 5 s.")
         if segment["kind"] == "replay" and not 1.5 <= length <= 20:
@@ -123,9 +128,9 @@ def problems(plan, analysis, language, has_player):
     return found
 
 
-def require_valid(plan, analysis, language, has_player):
+def require_valid(plan, analysis, language, has_player, slow=True):
     try:
-        found = problems(plan, analysis, language, has_player)
+        found = problems(plan, analysis, language, has_player, slow)
     except (KeyError, TypeError, AttributeError) as error:
         raise StepreelError(f"plan.json does not have the right form: {error!r}") from None
     if found:
@@ -142,27 +147,30 @@ def busiest(analysis, length=6):
 
 
 def offline(project, analysis):
-    """A plan without AI: title, whole range, slow replay of the busiest part. It claims nothing about the play."""
+    """A plan without AI: title, whole range, and a slow replay if it is chosen. It claims nothing about the play."""
     ja = project.language == "ja"
-    first = busiest(analysis)
     title = project.title
     hello = f"今回の曲は、{title}です。" if ja else f"This time we look at {title}."
     if len(hello) > LONGEST[project.language]:
         hello = "今回の曲は、こちらです。" if ja else "Let's look at this song."
-    return {
+    plan = {
         "video_title": f"{title} {project.chart}".strip()[:LONGEST_TITLE],
         "summary": title,
-        "points": ["足の動きが最も多い場面をスローで確認"] if ja else ["The busiest steps in slow motion"],
+        "points": ["曲の始まりから終わりまで"] if ja else ["The whole song in one piece"],
         "segments": [
             {"kind": "card", "heading": title, "body": project.chart, "start": 0, "end": 4, "narration": [
                 {"at": 0.4, "text": hello, "basis": "project"}]},
             {"kind": "play", "heading": "プレー" if ja else "Play", "start": analysis["start"],
              "end": analysis["end"], "narration": []},
-            {"kind": "replay", "heading": "スロー" if ja else "Slow motion", "start": first,
-             "end": min(first + 6, analysis["end"]), "speed": 0.5,
-             "focus": "player" if project.player else "screen", "narration": [
-                {"at": first + 0.3,
-                 "text": "動きが最も多い場面を、半分の速さで見てみましょう。" if ja
-                 else "Here is the busiest part at half speed.", "basis": "analysis"}]},
         ],
     }
+    if project.director["slow"]:
+        first = busiest(analysis)
+        plan["segments"].append({
+            "kind": "replay", "heading": "スロー" if ja else "Slow motion", "start": first,
+            "end": min(first + 6, analysis["end"]), "speed": 0.5,
+            "focus": "player" if project.player else "screen", "narration": [
+                {"at": first + 0.3,
+                 "text": "動きが最も多い場面を、半分の速さで見てみましょう。" if ja
+                 else "Here is the busiest part at half speed.", "basis": "analysis"}]})
+    return plan

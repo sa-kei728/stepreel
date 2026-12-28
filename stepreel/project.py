@@ -14,7 +14,7 @@ artist = ""
 chart = "SP EXPERT 14"
 language = "ja"            # Language of the narration and the captions: "ja" or "en"
 # bpm = 150                # Set it when the estimate is wrong. Leave it out for songs that change tempo.
-# beat = "1:23.4"          # The time of one beat, as in [range]. Set it when the estimate is not on the beat.
+# beat = "1:23.4"          # The time of one beat, as in [range]. Set it when slow motion is not on the beat.
 
 # The part of the screen footage to use, from the title of the song to the result.
 [range]
@@ -45,6 +45,7 @@ credit = "VOICEVOX:ずんだもん"
 engine = "claude"          # "claude", or "offline" for a fixed plan without AI
 # command = "claude"
 # model = "opus"
+# slow = true              # Show one to three parts again in slow motion, after the song
 
 [render]
 encoder = "libx264"        # or "h264_nvenc" on an NVIDIA GPU
@@ -59,8 +60,9 @@ NOTES = """\
 <!-- Write what you want to say, in any order. The narration may only claim what is here or what the footage shows. -->
 
 - Result:
-- Where it is difficult, and how you step it:
-- What you want viewers to try:
+- How it felt to play:
+- What you like about the song or the chart:
+- Anything else you want to talk about:
 """
 
 
@@ -245,12 +247,14 @@ def load(folder):
         raise StepreelError('project.toml: language is "ja" or "en"')
     voice, director, render = (dict(data.get(name, {})) for name in ("voice", "director", "render"))
     _keys(voice, {"engine", "speaker", "credit", "url", "speed"}, "[voice]")
-    _keys(director, {"engine", "command", "model"}, "[director]")
+    _keys(director, {"engine", "command", "model", "slow"}, "[director]")
     _keys(render, {"encoder", "font"}, "[render]")
     if voice.setdefault("engine", "voicevox") not in ("voicevox", "windows", "silent"):
         raise StepreelError('project.toml: the voice engine is "voicevox", "windows", or "silent"')
     if director.setdefault("engine", "claude") not in ("claude", "offline"):
         raise StepreelError('project.toml: the director engine is "claude" or "offline"')
+    if not isinstance(director.setdefault("slow", False), bool):
+        raise StepreelError("project.toml: slow in [director] is true or false, without quotation marks")
     if voice["engine"] == "voicevox" and not voice.get("credit"):
         raise StepreelError("project.toml: VOICEVOX needs a credit, such as VOICEVOX:ずんだもん")
 

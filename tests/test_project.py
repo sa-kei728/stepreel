@@ -25,6 +25,7 @@ def test_wrong_times(value):
     (GOOD.replace("screen.mp4", "none.mp4"), "does not exist"),
     (GOOD.replace('"silent"', '"voicevox"'), "credit"),
     (GOOD.replace('"silent"', '"robot"'), "engine"),
+    (GOOD + '[director]\nslow = "no"\n', "slow .* true or false"),
     (GOOD.replace('screen.mp4"', 'screen.mp4"\ncrop = [600, 0, 400, 300]'), "does not fit"),
     (GOOD.replace('screen.mp4"', 'screen.mp4"\ncorners = [[0, 0]]'), "four corners"),
     (GOOD + '[range]\nstart = "0:30"\nend = "0:35"\n', "10 s"),
@@ -44,7 +45,8 @@ def test_new_project_can_be_read_and_is_never_overwritten(footage, tmp_path, cap
     assert cli.main(["new", str(tmp_path)]) == 0
     for name in ("screen.mp4", "player.mp4"):
         (tmp_path / name).symlink_to(footage / name)
-    assert project.load(tmp_path).voice["engine"] == "voicevox"
+    settings = project.load(tmp_path)
+    assert settings.voice["engine"] == "voicevox" and settings.director["slow"] is False
     assert cli.main(["new", str(tmp_path)]) == 1
     assert "exists already" in capsys.readouterr().err
 
