@@ -1,0 +1,128 @@
+# Rules of Development and Maintenance
+
+[日本語](ja/rules.md)
+
+A list of the rules of this project, from the first change to the time after a release. Sections 1 to 3 sum up rules whose details are somewhere else. If they disagree, the other document is right. Sections 4 to 8 are the source of their rules. Change them to fit the project.
+
+Agents read [AGENTS.md](../AGENTS.md) every time, so a rule that they must follow is there too, in short.
+
+## 1. Work
+
+| Rule | Details |
+|---|---|
+| Keep each change small. Run the checks before you call it done, and say what was not checked | [AGENTS.md](../AGENTS.md) |
+| Write requirements that can be judged, with a reason, and count the nine indicators | [`refine-requirements`](../.claude/skills/refine-requirements/SKILL.md) |
+| When all open work waits for something outside the project, review the requirements and propose what to do next | [`refine-requirements`](../.claude/skills/refine-requirements/SKILL.md) |
+| Record bugs, features, and later work as issues with a type | [`track-work`](../.claude/skills/track-work/SKILL.md) |
+| Leave issues with the label `agent:ready`, and their pull requests, to the Agent Dispatcher | [Issues of the Agent Dispatcher](#issues-of-the-agent-dispatcher) |
+| Write each decision in a file of its own, named after its issue, and keep work that has an issue out of the work log | [Records of changes](#records-of-changes) |
+
+### Issues of the Agent Dispatcher
+
+The Agent Dispatcher is a program that starts an agent for each issue that the user approved with the label `agent:ready`. When another session works on the same issue, the work is done twice, and one of the two results is thrown away. A project without this label needs nothing from this section.
+
+- Look at the labels before you start on an issue. Leave it alone when it has the label, also while its pull request waits for a review. The branch of that pull request is `agent/issue-<number>`.
+- You may comment and review, and merge when the user agreed. Do not commit to the branch, and do not open a second pull request for the issue.
+- When the pull request needs a correction, write it as a review comment, and ask the user whether to approve the rework. The Dispatcher starts it when the label is taken off and put on again.
+- Take the issue over only when the user asks for it. Remove the label first, so that the Dispatcher stops.
+- The agent that the Dispatcher started for an issue works on that issue as usual.
+
+### Records of changes
+
+When several changes are open at the same time and each one adds to the end of the same list, every merge makes the others conflict. Two of them also take the same next number. So give each change a place of its own.
+
+- **Decisions:** one file for each, `docs/decisions/D-<number>.md`. The number is that of the issue. Without an issue, or when that number is taken, use the number of the pull request. Several decisions of one issue go into the same file.
+- Do not keep a list of these files in another document. The folder is the list.
+- **Work log:** a project that has one does not add work that has an issue. The issue and its pull request say what was done. Correct the current state and the next step only when they changed.
+- Decisions that a project already has in one document keep their place and their numbers. Only new ones go into the folder.
+
+## 2. Pull requests
+
+- `main` changes only through pull requests, and only when the checks have passed.
+- Administrators are exempt on GitHub, so that they can repair `main`. An agent with their rights uses the exemption only when the user explicitly asks for it.
+- Use the sections of the [template](../.github/pull_request_template.md).
+- A person agrees to the content before the merge. After that, GitHub may merge it by itself when the checks pass.
+- An agent merges it when the user agreed in the conversation. The user does not have to do it by hand.
+- In the hours when the user has said that they are away, an agent goes on with the work that it would recommend, and merges its pull requests when the checks have passed. It leaves for later whatever would change a requirement or the overall specification, and also releases, tags, settings, and the use of administrator rights. It reports afterwards. The hours are personal, so they are in the private instructions of the user, not here.
+
+## 3. What must not become public
+
+Never write passwords, keys, personal data, or internal addresses into a commit or an issue. They stay in the history after you delete them.
+
+## 4. Releases
+
+- Versions look like `v1.2.3`. Until 1.0, a new feature or an incompatible change raises the middle number, and only corrections raise the last one. Write here what has to be true before 1.0.
+- A person agrees before a version is tagged, and again before it is published.
+- Never move or delete the tag of a release. If something fails after the tag, correct it and use the next version. One name must not stand for two contents.
+- When a release has a serious problem, do not delete it. Write the problem, the versions that have it, and what to do instead at the top of its notes. Publish a corrected version, and link to it. If it is a vulnerability, publish the corrected version first.
+
+## 5. Support
+
+Only the newest release gets fixes. [SECURITY.md](../SECURITY.md) says how to report a vulnerability in private.
+
+## 6. Updates
+
+- [Dependabot](../.github/dependabot.yml) proposes updates of dependencies and GitHub Actions once a month, in groups. Nothing is merged without a person. If a check fails, leave out only the part that causes it.
+- An update that fixes a known vulnerability comes at once. Look at it first.
+- Support one version of a large base, such as a framework or an operating system, at a time. Raise it in a change of its own, with an issue: read its migration guide, run every test, and record the decision.
+
+## 7. Monthly inspection
+
+On the 1st of each month, GitHub Actions creates an issue `定期点検` from [this list](../.github/inspection.md), unless the last one is still open. Tick only what is done. What takes longer becomes its own issue.
+
+In a public repository, GitHub [stops scheduled workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) after 60 days without activity. After a long break, start it again:
+
+```sh
+gh workflow enable inspection.yml
+gh workflow run inspection.yml
+```
+
+## 8. Settings on GitHub
+
+No file holds these settings, so this table does. Update it when you change one.
+
+| Setting | Value | Reason |
+|---|---|---|
+| Ruleset for `main` | Pull request and checks required, no force push. Administrators are exempt: they can force push, push directly, and merge without the checks | No untested change by mistake, while an administrator can still repair the history |
+| Ruleset for the deletion of `main` | Nobody can delete it, administrators included | The history stays |
+| Ruleset for tags `v*` | No change, no deletion | See [Releases](#4-releases) |
+| Auto-merge, and deletion of merged branches | On | No waiting for checks |
+| Dependabot alerts and security updates | On | See [Updates](#6-updates) |
+| Secret scanning and push protection | On | See [section 3](#3-what-must-not-become-public) |
+| Private vulnerability reporting | On | See [Support](#5-support) |
+| Default permission of GitHub Actions | Read only | Less damage if a workflow is taken over |
+| Wiki | Not used | See below |
+
+Some of them need a public repository or a paid plan. Write down which ones the project does without.
+
+## 9. Change a rule
+
+Rules are in the repository and not in a wiki. A pull request shows each change, the history keeps the reason, agents read them before they work, and a new repository gets them from the template.
+
+When you add or change a rule, do this in one change:
+
+1. Correct the place that holds the details, or this document if there is none.
+2. Correct the list here.
+3. Put what agents must follow every time into [AGENTS.md](../AGENTS.md), in short.
+4. Write down the reason, where the project records its decisions.
+5. If the rule fits every project, bring it to the template too, and only there. Each project [takes it in](#rules-from-the-template) from the template, so neither the rule nor its pull request names the projects that should get it.
+
+When the same mistake happens twice, first look for a test or a setting that prevents it. More text comes second.
+
+### Rules from the template
+
+Other projects bring their rules to the template too. An agent looks for them when it starts work, and before each new task.
+
+Taken in up to this commit of the template: `COMMIT`
+
+```sh
+gh api repos/sa-kei728/AgentDevelopment/compare/COMMIT...main --jq '.commits[].commit.message, .files[].filename'
+```
+
+- Take only what is merged into `main` of the template. An open pull request is not a rule yet.
+- Read each change, and put it into the words and files of this project. Do not copy whole files over text that the project has changed.
+- Leave out what does not fit. Ask the user when a new rule contradicts one of this project.
+- When the table of [settings](#8-settings-on-github) changed, make the setting on GitHub too. A merge does not do that.
+- Use a pull request of its own. Correct the commit above in it, and write down what you left out and why.
+
+The template itself does not need this section. There, look for projects that lack it instead, as `docs/template-usage.md` of the template says.
