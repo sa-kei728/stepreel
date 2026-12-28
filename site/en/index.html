@@ -93,7 +93,7 @@
 <ul>
 <li>Film from behind, with the whole pad and both feet in the picture. Portrait and landscape both work.</li>
 <li>Record the sound too. The tool needs it to match the two files.</li>
-<li>Choose a direction without other customers. The tool does not blur faces.</li>
+<li>Choose a direction without other customers. The tool does not find faces by itself. If somebody is in the picture, you can <a href="#publish">blur that area</a>.</li>
 </ul>
 <h3>Both</h3>
 <ul>
@@ -203,7 +203,18 @@ engine = "silent"</code></pre>
 <li><strong>Use of AI and a synthetic voice.</strong> The text for the description says so by itself. Please leave it in. When the video site asks about it, follow its rules.</li>
 <li><strong>Whether the commentary is right.</strong> Compare scores, difficulty, and footwork with the footage.</li>
 </ul>
-<p>The AI receives still pictures of your footage, the facts about the song, and your notes. It does not receive the video or the sound. Cut out what it should not see with <code>crop</code>.</p>
+<p>The AI receives still pictures of your footage, the facts about the song, and your notes. It does not receive the video or the sound. Blur what it should not see with <code>blur</code>, or cut it out with <code>crop</code>. Your notes are sent as they are.</p>
+<h3>Blur people and names</h3>
+<p>Write what you want to hide into <code>project.toml</code> under <code>[screen]</code> or <code>[player]</code> as <code>blur = [[left, top, width, height], ...]</code>. The numbers are pixels of the original footage. Read them from the picture with a grid that this command makes.</p>
+<pre><code>stepreel frame projects/my-song/screen.mp4 0:30 grid.png</code></pre>
+<pre><code>[screen]
+file = "screen.mp4"
+blur = [[40, 20, 300, 60], [1500, 0, 420, 200]]
+
+[player]
+file = "player.mp4"
+blur = [[900, 120, 180, 420]]</code></pre>
+<p>These areas are blurred in the still pictures for the AI and in the video. An area does not move, so make it large enough for a person who walks or a camera that shakes, and watch the whole video to check. When one file holds the screen and the feet, and both show the same place, write it under both. <code>grid.png</code> is not blurred, so do not publish it.</p>
 </section>
 
 <section id="trouble">

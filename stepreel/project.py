@@ -23,11 +23,13 @@ end = "2:00"
 file = "screen.mp4"
 # crop = [0, 0, 1408, 792]                               # x, y, width, height, when the file holds more than the screen
 # corners = [[210, 90], [1700, 130], [180, 960], [1730, 940]]  # top left, top right, bottom left, bottom right
+# blur = [[40, 20, 300, 60], [1500, 0, 420, 200]]        # x, y, width, height of names and people to hide
 
 # The feet or the whole player. Remove this part if you have no such footage.
 [player]
 file = "player.mp4"
 # crop = [0, 792, 1240, 288]
+# blur = [[900, 800, 200, 280]]
 # offset = 1.25            # Seconds to add to a time of the screen footage. Without it, the sound decides.
 
 [voice]
@@ -46,6 +48,9 @@ encoder = "libx264"        # or "h264_nvenc" on an NVIDIA GPU
 # font = "/path/to/font.ttc"
 '''
 
+BLOCKS = 8  # at most this many blocks along the longer side of a blurred area
+BLOCK = 16  # pixels, the smallest size of a block
+
 NOTES = """\
 <!-- Write what you want to say, in any order. The narration may only claim what is here or what the footage shows. -->
 
@@ -55,12 +60,27 @@ NOTES = """\
 """
 
 
+def _hide(area, label):
+    """Filters that replace an area by the means of a few large blocks, with soft borders between them.
+
+    Nothing smaller than a block is left, and it cannot be calculated back.
+    """
+    x, y, width, height = area
+    block = max(BLOCK, max(width, height) / BLOCKS)
+    across, down = (max(1, int(side / block)) for side in (width, height))
+    return (f"split[{label}-all][{label}-cut];"
+            f"[{label}-cut]crop={width}:{height}:{x}:{y}:exact=1,"
+            f"scale={across}:{down}:flags=area,scale={width}:{height}:flags=bilinear[{label}-soft];"
+            f"[{label}-all][{label}-soft]overlay={x}:{y}:format=yuv444")
+
+
 @dataclass(frozen=True)
 class View:
     file: Path
     crop: tuple | None = None
     corners: tuple | None = None
     offset: float | None = None
+    blur: tuple = ()
 
     @property
     def aspect(self):
@@ -71,15 +91,24 @@ class View:
         info = media.probe(self.file)
         return info.width / info.height
 
-    def filters(self):
-        """The ffmpeg filters that leave only this view in the picture."""
+    def filters(self, label="blur"):
+        """The ffmpeg filters that hide the blurred areas and leave only this view in the picture.
+
+        Two views in one filter graph need different labels.
+        """
+        # The areas are in pixels of the file, so they are hidden before anything moves the pixels.
+        hidden = [_hide(area, f"{label}-{number}") for number, area in enumerate(self.blur)]
+        if hidden:
+            # With colour at full resolution, an area can start and end at any pixel. This way there and back
+            # leaves every pixel outside of the areas as it was.
+            hidden = ["scale=flags=neighbor", "format=yuv444p", *hidden, "scale=flags=area", "format=yuv420p"]
         if self.corners:
             points = ":".join(f"{x}:{y}" for x, y in self.corners)
-            return [f"perspective={points}:interpolation=cubic:sense=source"]
+            return [*hidden, f"perspective={points}:interpolation=cubic:sense=source"]
         if self.crop:
             x, y, width, height = self.crop
-            return [f"crop={width}:{height}:{x}:{y}"]
-        return []
+            return [*hidden, f"crop={width}:{height}:{x}:{y}"]
+        return hidden
 
 
 @dataclass(frozen=True)
@@ -127,8 +156,24 @@ def _keys(table, allowed, where):
         raise StepreelError(f"project.toml: {where} has an unknown entry: {', '.join(unknown)}")
 
 
+def _areas(value, info, where):
+    """Check the areas to blur, and return them as tuples."""
+    if not isinstance(value, list):
+        raise StepreelError(f"project.toml: blur of {where} is a list of areas, such as [[0, 0, 200, 50]]")
+    for number, area in enumerate(value, 1):
+        name = f"project.toml: area {number} in blur of {where}"
+        if not isinstance(area, list) or len(area) != 4 or any(type(part) is not int for part in area):
+            raise StepreelError(f"{name} needs four whole numbers: x, y, width, height")
+        x, y, width, height = area
+        if width <= 0 or height <= 0:
+            raise StepreelError(f"{name} needs a width and a height above 0")
+        if x < 0 or y < 0 or x + width > info.width or y + height > info.height:
+            raise StepreelError(f"{name} goes outside the picture of {info.width}x{info.height}")
+    return tuple(tuple(area) for area in value)
+
+
 def _view(folder, table, where):
-    _keys(table, {"file", "crop", "corners", "offset"}, where)
+    _keys(table, {"file", "crop", "corners", "offset", "blur"}, where)
     if "file" not in table:
         raise StepreelError(f"project.toml: {where} needs a file")
     if "crop" in table and "corners" in table:
@@ -145,7 +190,7 @@ def _view(folder, table, where):
         if len(corners) != 4 or any(len(point) != 2 for point in corners):
             raise StepreelError(f"project.toml: {where} needs four corners, each with x and y")
         corners = tuple(tuple(point) for point in corners)
-    return View(path, crop, corners, table.get("offset"))
+    return View(path, crop, corners, table.get("offset"), _areas(table.get("blur", []), info, where))
 
 
 def load(folder):
