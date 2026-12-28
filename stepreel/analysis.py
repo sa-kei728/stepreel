@@ -74,6 +74,11 @@ def _envelopes(samples):
     return blurred, bass if bass.any() else blurred
 
 
+def _drum(samples):
+    """Return the new sound of the bass like `_envelopes`, but quiet sounds count little. That leaves the bass drum."""
+    return np.convolve(onsets(samples, 512, 160, soft=False), [0.25, 0.5, 1, 0.5, 0.25], "same")
+
+
 def _fit(envelope, rough, widths=((0.04, 0.1), (0.001, 0.01))):
     """Return the tempo near `rough` whose beats are the strongest."""
     for width, step in widths:
@@ -103,6 +108,15 @@ def _doubled(bass, bpm):
     return bpm <= 120 and _grid(bass, bpm * 2)[1] > 0.8 * _grid(bass, bpm)[1]
 
 
+def _halved(low, bpm):
+    """The bass drum is only on every other beat, so this was twice the tempo.
+
+    `low` must count quiet sounds little. The cymbals of a slow song are between its beats, and a little of them is
+    heard in the bass.
+    """
+    return bpm >= 140 and _grid(low, bpm)[1] < 0.6 * _grid(low, bpm / 2)[1]
+
+
 def beat(samples, bpm=None):
     """Return {"bpm", "phase", "steady"}. A song that changes tempo is not steady."""
     given = bpm is not None
@@ -114,6 +128,8 @@ def beat(samples, bpm=None):
         bpm = _rounded(_tempo(blurred))
         if _doubled(bass, bpm):
             bpm *= 2
+        elif _halved(_drum(samples), bpm):
+            bpm /= 2
     _, strength = _grid(blurred, bpm)
     period = 60 / bpm
     phase, _ = _grid(bass, bpm)
@@ -150,8 +166,8 @@ def _local(blurred, bass, low):
     # apart, so quiet sounds must count little here.
     if _doubled(low, bpm):
         bpm *= 2
-    elif bpm >= 140 and _grid(low, bpm)[1] < 0.6 * _grid(low, bpm / 2)[1]:
-        bpm /= 2  # The bass drum is only on every other beat.
+    elif _halved(low, bpm):
+        bpm /= 2
     if _grid(blurred, bpm)[1] <= 2 * blurred.mean():
         return None
     return bpm, _phase(bass, low, bpm)
@@ -334,7 +350,7 @@ def tempos(samples, song=None):
     """
     song = song or beat(samples)
     blurred, bass = _envelopes(samples)
-    low = np.convolve(onsets(samples, 512, 160, soft=False), [0.25, 0.5, 1, 0.5, 0.25], "same")
+    low = _drum(samples)
     length = len(samples) / RATE
     sections = []
     for run in _runs(blurred, bass, low):

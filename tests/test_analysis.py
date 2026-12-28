@@ -311,3 +311,17 @@ def test_part_of_a_song_that_is_not_steady_never_moves_off_the_beat(settings, mo
 
 def test_song_with_one_tempo_keeps_one_grid(studied):
     assert studied["tempos"] == []
+
+
+def three_to_one(sound):
+    """Bring 48 kHz down to the rate of the analysis."""
+    return sound[:len(sound) // 3 * 3].reshape(-1, 3).mean(axis=1).astype(np.float32)
+
+
+@pytest.mark.parametrize("bpm", [72, 75, 80, 85, 90, 95])
+def test_slow_song_with_cymbals_between_the_beats_is_not_taken_for_twice_as_fast(bpm):
+    found = analysis.beat(three_to_one(demo.sound(60, bpm=bpm, song=55)))
+    assert found["bpm"] == pytest.approx(bpm, abs=0.05)
+    assert found["steady"]
+    away = (found["phase"] - demo.FIRST) * bpm / 60
+    assert abs(away - round(away)) * 60 / bpm <= 0.03
