@@ -12,6 +12,7 @@ GAP = 0.25
 TAIL = 0.5
 DUCK = 10 ** (-11 / 20)
 REPLAY = 10 ** (-6 / 20)
+VOICE = -20.0  # LUFS of the voices that level() returns
 
 
 @dataclass
@@ -95,8 +96,19 @@ def level(samples, target=0.1):
     return samples * min(target / float(np.sqrt(np.mean(loud ** 2))), 0.95 / float(np.abs(samples).max()))
 
 
+def game_gain(project, clips):
+    """Return the factor that makes the song as loud as the voices. Footage is often much quieter than they are."""
+    plays = [clip.segment for clip in clips if clip.segment["kind"] == "play"]
+    if not plays:
+        return 1.0
+    start = max(0.0, min(play["start"] for play in plays))
+    song = media.loudness(project.screen.file, start, max(play["end"] for play in plays) - start)
+    return 10 ** (min(30.0, VOICE - song) / 20)
+
+
 def mix(project, clips):
     """Return the sound of the whole video as (n, 2) samples. One frame is a whole number of samples."""
+    gain = game_gain(project, clips)
     parts = []
     for clip in clips:
         count = clip.frames * RATE // clip.fps
@@ -109,7 +121,7 @@ def mix(project, clips):
                 sound = sound * REPLAY
             fade = min(1440, len(sound) // 2)  # 30 ms, against clicks at the borders
             ramp = np.linspace(0, 1, fade, dtype=np.float32)[:, None]
-            sound = sound.copy()
+            sound = sound * gain
             sound[:fade] *= ramp
             sound[-fade:] *= ramp[::-1]
             game[:len(sound)] = sound

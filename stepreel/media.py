@@ -1,6 +1,7 @@
 """Everything that reads media files through ffmpeg."""
 
 import io
+import json
 import re
 import subprocess
 from dataclasses import dataclass
@@ -81,6 +82,18 @@ def audio(path, start, duration, rate=48000, channels=2, tempo=1.0):
     samples = samples[: max(0, count - first)]
     result[first:first + len(samples)] = samples
     return result
+
+
+def loudness(path, start=0.0, duration=None, filters=None):
+    """Return the integrated loudness in LUFS. Silence has minus infinity."""
+    chain = [*([filters] if filters else []), "loudnorm=print_format=json"]
+    part = ["-ss", f"{start:.6f}", *(["-t", f"{duration:.6f}"] if duration else [])]
+    done = subprocess.run([ffmpeg(), "-hide_banner", "-nostdin", *part, "-i", str(path), "-vn",
+                           "-af", ",".join(chain), "-f", "null", "-"], capture_output=True)
+    found = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", done.stderr.decode("utf-8", "replace"))
+    if not found:
+        raise StepreelError("The loudness of the sound could not be measured")
+    return float(json.loads(found.group())["input_i"])
 
 
 def gray_frames(path, start, duration, filters, size, fps):
