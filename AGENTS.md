@@ -4,16 +4,16 @@
 
 ## Project
 
-<!-- One or two sentences: what this project is, and the main technologies. -->
+stepreel turns footage of a dance rhythm game into a commentary video about one song. It is a command line tool in Python 3.12 that uses ffmpeg, numpy, Pillow, and Claude Code. The code is in `stepreel/`, and the guide for users in `site/`. `docs/requirements.md` says what it must do, and `docs/decisions/` why it is made this way.
 
 ## Commands
 
-<!-- Fill in the exact commands. Remove the ones that do not apply. -->
+Run them on Linux or WSL2. On Windows, Smart App Control can block Python.
 
-- Setup:
-- Build:
-- Test:
-- Lint and format:
+- Setup: `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"`
+- Test: `.venv/bin/python -m pytest`
+- Lint: `.venv/bin/ruff check .`
+- Build the guide: `.venv/bin/python scripts/build_site.py _site`
 
 ## Working rules
 
@@ -28,7 +28,9 @@
 - In the hours when the user has said that they are away, do not wait for an answer. Go on with the work that you would recommend, and merge its pull requests when their checks have passed. Leave for their return whatever would change a requirement or the overall specification, and also releases, tags, settings, and the use of administrator rights. When they are back, report what you did, what you decided, and what waits. The hours are personal: keep them in the private instructions of the user, not in the repository.
 - Administrators can force push to `main`, push to it directly, and merge without the checks. When you work with such rights, GitHub does not stop you. Never do any of these unless the user explicitly asks for it in the conversation.
 - Run the relevant checks before reporting that work is done. If something was not checked, say so.
-- Never commit secrets, credentials, or personal data.
+- When the user has to fill in a web page, such as the one that creates a token, give a link that fills in as much as the site supports. Look the parameters up in the documentation of the site, and do not guess them. Say what is left to enter by hand. Never put a secret or personal data in a link.
+- Never commit secrets, credentials, or personal data. Footage, stills of it, and projects count as personal data. Tests and the guide use only the invented game of `stepreel demo`.
+- A test passes on the invented game, but real footage differs. After a change to the analysis, the layout, or the prompt, also try a real recording when the user has one, and say so when you could not.
 - `docs/rules.md` lists every rule, and holds the ones for versions, releases, updates, and the settings on GitHub. Read it before you do such work. When a rule or a setting changes, update it in the same change.
 - When you start work, look for an open issue `定期点検` (monthly inspection), and tell the user when there is one.
 - Never move or delete a tag of a release. If something fails after the tag, fix it and use the next version.
@@ -37,7 +39,9 @@
 
 ## Documentation
 
-- English is the source of truth: `README.md` and `docs/*.md`.
+- `docs/requirements.md` and `docs/decisions/` are in Japanese only.
+- For everything else, English is the source of truth: `README.md` and `docs/*.md`.
+- `site/ja/index.html` and `site/en/index.html` have the same sections with the same IDs. Change both together.
 - Japanese translations are `README.ja.md` and `docs/ja/*.md`, with the same file names as the English documents.
 - When you change a document, update its translation in the same change.
 - For Japanese readers, start from `README.ja.md` and `docs/ja/`.

@@ -13,6 +13,7 @@ Agents read [AGENTS.md](../AGENTS.md) every time, so a rule that they must follo
 | Keep each change small. Run the checks before you call it done, and say what was not checked | [AGENTS.md](../AGENTS.md) |
 | Write requirements that can be judged, with a reason, and count the nine indicators | [`refine-requirements`](../.claude/skills/refine-requirements/SKILL.md) |
 | When all open work waits for something outside the project, review the requirements and propose what to do next | [`refine-requirements`](../.claude/skills/refine-requirements/SKILL.md) |
+| When the user has to fill in a web page, give a link that fills in what the site supports, and say what is left to enter by hand | [AGENTS.md](../AGENTS.md) |
 | Record bugs, features, and later work as issues with a type | [`track-work`](../.claude/skills/track-work/SKILL.md) |
 | Leave issues with the label `agent:ready`, and their pull requests, to the Agent Dispatcher | [Issues of the Agent Dispatcher](#issues-of-the-agent-dispatcher) |
 | Write each decision in a file of its own, named after its issue, and keep work that has an issue out of the work log | [Records of changes](#records-of-changes) |
@@ -51,7 +52,7 @@ Never write passwords, keys, personal data, or internal addresses into a commit 
 
 ## 4. Releases
 
-- Versions look like `v1.2.3`. Until 1.0, a new feature or an incompatible change raises the middle number, and only corrections raise the last one. Write here what has to be true before 1.0.
+- Versions look like `v1.2.3`. Until 1.0, a new feature or an incompatible change raises the middle number, and only corrections raise the last one. Before 1.0, three different songs must have become finished videos without a change to the code, with VOICEVOX as the voice.
 - A person agrees before a version is tagged, and again before it is published.
 - Never move or delete the tag of a release. If something fails after the tag, correct it and use the next version. One name must not stand for two contents.
 - When a release has a serious problem, do not delete it. Write the problem, the versions that have it, and what to do instead at the top of its notes. Publish a corrected version, and link to it. If it is a vulnerability, publish the corrected version first.
@@ -92,8 +93,9 @@ No file holds these settings, so this table does. Update it when you change one.
 | Private vulnerability reporting | On | See [Support](#5-support) |
 | Default permission of GitHub Actions | Read only | Less damage if a workflow is taken over |
 | Wiki | Not used | See below |
+| GitHub Pages | Deployed by the workflow `pages`, only from `main` | The guide on the site always fits the code |
 
-Some of them need a public repository or a paid plan. Write down which ones the project does without.
+The required check is `Tests and guide` of the workflow `test`.
 
 ## 9. Change a rule
 
@@ -113,10 +115,10 @@ When the same mistake happens twice, first look for a test or a setting that pre
 
 Other projects bring their rules to the template too. An agent looks for them when it starts work, and before each new task.
 
-Taken in up to this commit of the template: `COMMIT`
+Taken in up to this commit of the template: `52305c99558c206f1566fdbf50881e2f1f4f17cb3a106c00eb1ec7bb0652c7c2`
 
 ```sh
-gh api repos/sa-kei728/AgentDevelopment/compare/COMMIT...main --jq '.commits[].commit.message, .files[].filename'
+gh api repos/sa-kei728/AgentDevelopment/compare/52305c99558c206f1566fdbf50881e2f1f4f17cb3a106c00eb1ec7bb0652c7c2...main --jq '.commits[].commit.message, .files[].filename'
 ```
 
 - Take only what is merged into `main` of the template. An open pull request is not a rule yet.
@@ -125,4 +127,4 @@ gh api repos/sa-kei728/AgentDevelopment/compare/COMMIT...main --jq '.commits[].c
 - When the table of [settings](#8-settings-on-github) changed, make the setting on GitHub too. A merge does not do that.
 - Use a pull request of its own. Correct the commit above in it, and write down what you left out and why.
 
-The template itself does not need this section. There, look for projects that lack it instead, as `docs/template-usage.md` of the template says.
+The template itself does not need this section.

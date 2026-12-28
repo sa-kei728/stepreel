@@ -13,6 +13,7 @@
 | 変更は小さくする。終わったと言う前に検査を実行し、確かめていないことはそう書く | [AGENTS.md](../../AGENTS.md) |
 | 要求は、理由を付け、合否を決められる形で書く。9つの指標を数える | [`refine-requirements`](../../.claude/skills/refine-requirements/SKILL.md) |
 | 残りの作業がすべて外の都合を待つときは、要求を見直し、次にできることを提案する | [`refine-requirements`](../../.claude/skills/refine-requirements/SKILL.md) |
+| 利用者がWebの画面に入力するときは、サイトが対応する項目を入力済みにしたリンクを渡し、手で入力する残りを伝える | [AGENTS.md](../../AGENTS.md) |
 | 不具合、機能、後でやることは、型を付けたissueに記録する | [`track-work`](../../.claude/skills/track-work/SKILL.md) |
 | `agent:ready` の付いたissueとそのプルリクエストは、Agent Dispatcherに任せる | [Agent Dispatcherのissue](#agent-dispatcherのissue) |
 | 決定は、issueの番号を付けた1件ずつのファイルに書く。issueのある作業は、作業記録に書かない | [変更の記録](#変更の記録) |
@@ -51,7 +52,7 @@ Agent Dispatcherは、利用者がラベル `agent:ready` で許可したissue�
 
 ## 4. リリース
 
-- 版番号は `v1.2.3` の形にします。1.0までは、機能の追加か互換性のない変更で真ん中の数を、修正だけなら最後の数を上げます。1.0にする条件を、ここに書いてください。
+- 版番号は `v1.2.3` の形にします。1.0までは、機能の追加か互換性のない変更で真ん中の数を、修正だけなら最後の数を上げます。1.0にするのは、異なる3曲を、コードを変えずに、VOICEVOXの音声で動画にできた後です。
 - 版のタグを付ける前と、公開する前に、それぞれ人が了承します。
 - 付けたタグは、動かしたり消したりしません。タグを付けた後に失敗したら、直して次の番号を使います。1つの名前が2つの中身を指さないようにするためです。
 - 公開した版に重大な問題があっても、消しません。リリースノートの先頭に、問題、影響する版、回避策を書きます。直した版を公開し、そのリンクを加えます。脆弱性のときは、直した版を先に公開します。
@@ -92,8 +93,9 @@ gh workflow run inspection.yml
 | 脆弱性の非公開の報告 | 有効 | [サポート](#5-サポート)を参照 |
 | GitHub Actionsの既定の権限 | 読み取りだけ | ワークフローを乗っ取られたときの影響を小さくする |
 | Wiki | 使わない | 次の節を参照 |
+| GitHub Pages | ワークフロー `pages` が、`main` からだけ公開する | 解説サイトの内容を、いつもコードと合わせる |
 
-公開リポジトリや有料プランでしか使えないものもあります。使わないものは、そう書いておきます。
+必須のチェックは、ワークフロー `test` の `Tests and guide` です。
 
 ## 9. ルールの変え方
 
@@ -113,10 +115,10 @@ gh workflow run inspection.yml
 
 テンプレートには、ほかのプロジェクトからもルールが加わります。エージェントは、作業を始めるときと、次のタスクに入る前に、新しいものがないかを確かめます。
 
-取り込みが済んでいるテンプレートのコミット: `COMMIT`
+取り込みが済んでいるテンプレートのコミット: `52305c99558c206f1566fdbf50881e2f1f4f17cb3a106c00eb1ec7bb0652c7c2`
 
 ```sh
-gh api repos/sa-kei728/AgentDevelopment/compare/COMMIT...main --jq '.commits[].commit.message, .files[].filename'
+gh api repos/sa-kei728/AgentDevelopment/compare/52305c99558c206f1566fdbf50881e2f1f4f17cb3a106c00eb1ec7bb0652c7c2...main --jq '.commits[].commit.message, .files[].filename'
 ```
 
 - 取り込むのは、テンプレートの `main` にマージされたものだけです。開いたままのプルリクエストは、まだルールではありません。
@@ -125,4 +127,4 @@ gh api repos/sa-kei728/AgentDevelopment/compare/COMMIT...main --jq '.commits[].c
 - [設定](#8-githubの設定)の表が変わったときは、GitHubの設定も変えます。マージしただけでは変わりません。
 - 単独のプルリクエストにします。上のコミットも一緒に直し、取り込まなかったものと理由を書きます。
 
-テンプレート自身では、この節は使いません。代わりに、この節がないプロジェクトを、テンプレートの `docs/ja/template-usage.md` のとおりに探します。
+テンプレート自身では、この節は使いません。

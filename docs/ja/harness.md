@@ -2,7 +2,7 @@
 
 [English](../harness.md)
 
-このテンプレートは、pstack の日本語版である [pstack-jp](https://github.com/sa-kei728/pstack-jp) を、Claude Code のプラグインとして宣言しています。pstack は、AI を使った開発のためのスキル60個とサブエージェント2個をまとめたものです。スキル名とコマンドは英語、指示の内容は日本語です。pstack のファイルはリポジトリに含めていません。
+このリポジトリは、pstack の日本語版である [pstack-jp](https://github.com/sa-kei728/pstack-jp) を、Claude Code のプラグインとして宣言しています。pstack は、AI を使った開発のためのスキル60個とサブエージェント2個をまとめたものです。スキル名とコマンドは英語、指示の内容は日本語です。pstack のファイルはリポジトリに含めていません。
 
 pstack のコマンドを覚えたり入力したりする必要はありません。普段の言葉で頼めば、合うスキルがあるときに Claude Code が選びます。詳しくは[使い方](#使い方)を参照してください。
 
@@ -92,7 +92,7 @@ claude plugin marketplace remove pstack-jp --scope project
 
 ## pstack-jp を使う理由
 
-元の pstack は、[cursor/plugins](https://github.com/cursor/plugins) で英語版が公開されています。[backnotprop/pstack](https://github.com/backnotprop/pstack) はそのミラーで、より多くのエージェントで動くように手を加えたものです。pstack-jp は、このミラーを日本語にしています。pstack-jp はミラーの更新を毎週取り込みますが、上記のとおり固定しているため、固定先を更新するまでこのテンプレートには反映されません。
+元の pstack は、[cursor/plugins](https://github.com/cursor/plugins) で英語版が公開されています。[backnotprop/pstack](https://github.com/backnotprop/pstack) はそのミラーで、より多くのエージェントで動くように手を加えたものです。pstack-jp は、このミラーを日本語にしています。pstack-jp はミラーの更新を毎週取り込みますが、上記のとおり固定しているため、固定先を更新するまでこのリポジトリには反映されません。
 
 英語版を使う場合は、[取り外し](#取り外し)の手順を `.claude/settings.json` の確認まで行い、同じ方法で `cursor/plugins` を追加して `pstack@cursor-plugins` を導入してください。`pstack-auto` は pstack-jp のファイルを読むため、スキルの自動選択は pstack-jp でだけ動きます。どちらも名前が `pstack` なので、両方を同時に有効にしないでください。
 

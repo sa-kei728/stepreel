@@ -1,0 +1,21 @@
+{
+  "video_title": "Demo Song SINGLE 7: the eighth notes, seen from the feet",
+  "summary": "A sample made with an invented game.",
+  "points": ["Quarter notes at first", "A run of eighth notes", "Left and right in turn"],
+  "segments": [
+    {"kind": "card", "heading": "Demo Song", "body": "SINGLE 7", "start": 0, "end": 4, "narration": [
+      {"at": 0.4, "text": "This sample was made with an invented game.", "basis": "notes"}]},
+    {"kind": "play", "heading": "The whole song, uncut", "start": 2.8, "end": 32.4, "narration": [
+      {"at": 7, "text": "It starts with quarter notes.", "basis": "notes"},
+      {"at": 14.5, "text": "The eighth notes are coming soon.", "basis": "notes"},
+      {"at": 24.8, "text": "And we are back to quarter notes.", "basis": "notes"}]},
+    {"kind": "replay", "heading": "Footwork in the eighths", "start": 18, "end": 21.6, "speed": 0.5, "focus": "player", "narration": [
+      {"at": 18.2, "text": "Let's watch the feet during the eighth notes.", "basis": "notes"},
+      {"at": 20, "text": "Left and right take turns.", "basis": "frames"}]},
+    {"kind": "replay", "heading": "The same arrows", "start": 18, "end": 21.6, "speed": 0.5, "focus": "screen", "narration": [
+      {"at": 18.2, "text": "Here is the same part on the screen.", "basis": "notes"},
+      {"at": 19.8, "text": "The arrows are half as far apart as before.", "basis": "frames"}]},
+    {"kind": "result", "heading": "Result", "start": 32.6, "end": 36.6, "narration": [
+      {"at": 33, "text": "Cleared.", "basis": "frames"}]}
+  ]
+}
