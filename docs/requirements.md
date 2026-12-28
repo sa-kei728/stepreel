@@ -72,7 +72,7 @@ stepreelが満たすべきことと、その理由です。作り方を決めた
 | REQ-032 | 概要欄の文に、AIの案と合成音声を使ったことを、使ったときだけ書く | 見る人に正直に伝える | 必須 | `test_description_names_the_ai_and_the_voice` |
 | REQ-033 | VOICEVOXを使うとき、クレジットの指定がなければ止まる | 利用規約が、表記を求めている | 必須 | `test_mistakes_are_explained` |
 | REQ-034 | 概要欄のチャプターは、0:00から始まり、10秒以上のものが3つ以上あるときだけ書く | YouTubeがチャプターとして扱う条件である | 推奨 | `test_chapters_need_three_of_ten_seconds` |
-| REQ-035 | 映像、静止画、編集案を、Claude Codeと、指定された音声エンジン以外に送らない | 公開するかどうかは、撮った人が決める | 必須 | `test_nothing_is_sent_without_ai_and_a_voice`、`test_voicevox_is_the_only_destination`、`test_only_ffmpeg_claude_and_powershell_are_started` |
+| REQ-035 | 映像、静止画、編集案を、Claude Codeと、指定された音声エンジン以外に送らない | 公開するかどうかは、撮った人が決める | 必須 | `test_nothing_is_sent_without_ai_and_a_voice`、`test_voicevox_is_the_only_destination`、`test_only_ffmpeg_claude_and_powershell_are_started`、`test_a_redirect_of_the_voice_engine_is_not_followed` |
 | REQ-036 | 映像とプロジェクトのフォルダは、gitの対象にならない | 個人の映像と、他者の楽曲を公開しない | 必須 | `test_footage_is_never_committed` |
 
 ### 使いやすさと性能
@@ -144,4 +144,4 @@ ISO/IEC 25010:2023の9つの特性と、対応する要求です。
 | 6 | 仮の数値 | 3/3 | |
 | 7 | 品質特性 | 9/9 | |
 | 8 | うまくいかないとき | 35/35 | |
-| 9 | 残っている矛盾 | 1 | REQ-035: プロキシの環境変数があるときと、音声エンジンが別の宛先へ転送を返したときは、`url` 以外にも解説の文が送られる([D-2](decisions/D-2.md)) |
+| 9 | 残っている矛盾 | 0 | |
