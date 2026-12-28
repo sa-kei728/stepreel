@@ -252,6 +252,18 @@ blur = [[900, 120, 180, 420]]</code></pre>
 <p>The tool could not match the two files by their sound. Check that both show the same song. If they do, find one moment in both, such as the first note, and write "time in the player footage minus time in the screen footage" in seconds as <code>offset</code> under <code>[player]</code>.</p></details>
 <details><summary>The tempo is wrong</summary>
 <p>Write it into <code>project.toml</code>, such as <code>bpm = 150</code>. Leave it out for a song that changes its tempo, because the value holds for the whole song. The tool finds the tempo of each part by itself, and <code>plan</code> shows them in its <code>Beat:</code> line.</p></details>
+<details><summary>Slow motion is not on the beat, or it says "nothing is moved to the beat"</summary>
+<p>In some songs, the sound alone does not tell the beat from the notes between the beats. If the song keeps one tempo from beginning to end, write the time of one beat into <code>project.toml</code>, and the tool finds all the others from it.</p>
+<p>Play the screen footage inside <code>range</code>, and look for a moment when you would clap and an arrow is on the step zone. Save still pictures around it, and choose the time when the arrow is exactly there.</p>
+<pre><code>stepreel frame projects/my-song/screen.mp4 1:23.45 beat.png</code></pre>
+<p>Write that time in the same form as <code>range</code>, above headings such as <code>[render]</code>, and run <code>stepreel plan</code> again.</p>
+<pre><code>beat = "1:23.45"</code></pre>
+<p>The tool moves the time to the bass note next to it, because the picture and the sound can be a little apart. Read the time to a single picture. In a fast song, a time that is 0.04 seconds off can end up on the note next to the beat. The <code>Beat:</code> line shows the new time. If slow motion in the video is still not on the beat, try another beat.</p>
+<ul>
+<li>A song with slow motion already on the beat needs no <code>beat</code>.</li>
+<li>If the tempo shown is half or double, or the line says "does not seem to keep", write the tempo, too, such as <code>bpm = 150</code>.</li>
+<li>For a song that changes its tempo, write neither <code>beat</code> nor <code>bpm</code>.</li>
+</ul></details>
 <details><summary>VOICEVOX does not answer (WSL2)</summary>
 <p>WSL2 cannot always see VOICEVOX on Windows. Write these two lines into <code>.wslconfig</code> in your Windows user folder, run <code>wsl --shutdown</code>, and open Ubuntu again. This needs Windows 11.</p>
 <pre><code>[wsl2]

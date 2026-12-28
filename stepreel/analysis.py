@@ -24,6 +24,7 @@ APART = 0.036    # s. Two grids of one tempo whose beats are farther apart than 
 RATIOS = (2 / 3, 3 / 4, 4 / 5, 5 / 6, 6 / 5, 5 / 4, 4 / 3, 3 / 2)
 
 IN_A_ROW = 8     # beats that are compared at once to see where a part leaves its grid
+NEARER = 0.2     # of its strength is what a place loses a quarter of a beat away from the beat of the user
 CLEAR = 1.5      # times the bass halfway. A place of the beat with a weaker bass may be half a beat off
 # For a tempo that _two_thirds() raised. Below one of these, nothing moves.
 DRUMMED = 1.3    # times the drum halfway
@@ -135,11 +136,11 @@ def _two_thirds(blurred, low, bpm):
                                     for envelope in (blurred, low))
 
 
-def _places(envelope, bpm, phase):
-    """Return, for each 15 s, how many beats the best place of the beat is from `phase`, and how clear it is."""
+def _places(envelope, bpm, phase, step=15):
+    """Return how many beats the best place of the beat is from `phase`, and how clear it is, in 15 s every `step` s."""
     part = int(15 / FRAME)
     found = []
-    for first in range(0, len(envelope) - part + 1, part):
+    for first in range(0, len(envelope) - part + 1, int(step / FRAME)):
         piece = envelope[first:first + part]
         local, strong = _grid(piece, bpm)
         shift = (local + first * FRAME - phase) * bpm / 60
@@ -181,19 +182,24 @@ def _snare(samples):
     return np.convolve(onsets(samples, soft=False, bottom=1000), [0.25, 0.5, 1, 0.5, 0.25], "same")
 
 
+def _keeps(blurred, bpm, step=15):
+    """Whether the sound as a whole has a clear beat at the same place all the time.
+
+    It may change between the beat and the cymbals halfway, so only half beats are compared.
+    """
+    places = _places(blurred, bpm, 0.0, step)
+    middle = np.angle(np.exp(4j * np.pi * places[:, 0]).sum()) / (4 * np.pi)
+    away = (places[:, 0] - middle) * 2
+    return bool(np.all((np.abs(away - np.round(away)) < 0.2) & (places[:, 1] > 2)))
+
+
 def _one_beat(blurred, bass, low, bpm, phase):
     """Whether a song with a busy bass still has one tempo, and `phase` is its beat.
 
-    Notes of the bass between the beats hide the bass drum in the bass, but the sound as a whole keeps its place. It
-    may change between the beat and the cymbals halfway, so only half beats are compared there. Which half is the
-    beat must be clear: the bass on it has to be much stronger than halfway.
+    Notes of the bass between the beats hide the bass drum in the bass, but the sound as a whole keeps its place.
+    Which half is the beat must be clear: the bass on it has to be much stronger than halfway.
     """
-    places = _places(blurred, bpm, phase)
-    if not len(places):
-        return False
-    middle = np.angle(np.exp(4j * np.pi * places[:, 0]).mean()) / (4 * np.pi)
-    away = (places[:, 0] - middle) * 2
-    if not np.all((np.abs(away - np.round(away)) < 0.2) & (places[:, 1] > 2)):
+    if not len(_places(blurred, bpm, phase)) or not _keeps(blurred, bpm):
         return False
     if max(np.mean(np.abs(_places(envelope, bpm, phase)[:, 0]) < 0.12) for envelope in (bass, low)) < 0.7:
         return False
@@ -201,10 +207,30 @@ def _one_beat(blurred, bass, low, bpm, phase):
     return max(ratios) >= CLEAR and min(ratios) >= 1
 
 
-def beat(samples, bpm=None):
+def _snap(bass, low, bpm, near):
+    """Return the place of the beat with the strongest bass, less than a quarter of a beat away from `near`.
+
+    A person is seldom exact to 0.05 s, and neither is the picture. A quarter of a beat away, a note of the bass may
+    be as strong as the beat. So the bass drum counts too, and of two equal places the nearer one is taken.
+    """
+    period = 60 / bpm / FRAME
+    steps = math.ceil(period / 4) - 1
+    away = np.array(sorted(range(-steps, steps + 1), key=abs))
+    places = (near / FRAME + away) % period
+    beats = np.arange(int((len(bass) - period) / period))
+    positions = np.minimum(np.rint(places[:, None] + beats * period).astype(int), len(bass) - 1)
+    heard = [envelope[positions].mean(axis=1) for envelope in (bass, low)]
+    score = sum(strength / (strength.max() or 1.0) for strength in heard) * (1 - NEARER * np.abs(away) / (period / 4))
+    return float(places[score.argmax()] * FRAME)
+
+
+def beat(samples, bpm=None, near=None):
     """Return {"bpm", "phase", "steady", "clear"}. A song that changes tempo is not steady.
 
     `clear` is whether the bass alone shows that. A steady song that is not clear has a busy bass.
+
+    The user may give the tempo, and with `near` about where one beat is, in seconds from the first sample. That
+    beat is never doubted. The tempo of a song with it is doubted only when it is an estimate.
     """
     given = bpm is not None
     # Cymbals are often between the beats, and the bass drum is on them. So the bass decides where the beat is.
@@ -222,6 +248,11 @@ def beat(samples, bpm=None):
         elif _two_thirds(blurred, low, bpm):
             bpm = _rounded(_fit(blurred, bpm * 1.5))
             raised = True
+    if near is not None:
+        # Pieces that overlap, because one with another tempo may have its beats at the same place by chance.
+        steady = given or _keeps(blurred, bpm, 5)
+        return {"bpm": float(bpm), "phase": round(_snap(bass, low, bpm, near), 3),
+                "steady": steady, "clear": given}
     _, strength = _grid(blurred, bpm)
     phase, _ = _grid(bass, bpm)
     # In a song with one tempo, every 15 s have their beats at the same place.
@@ -615,14 +646,18 @@ def analyze(project):
     """Write work/analysis.json. Times are seconds of the screen footage."""
     duration = project.end - project.start
     sound = _samples(project.screen.file, project.start, duration)
-    result = {"start": project.start, "end": project.end, **beat(sound, project.bpm), "offset": 0.0}
+    result = {"start": project.start, "end": project.end, "offset": 0.0,
+              **beat(sound, project.bpm, None if project.beat is None else project.beat - project.start)}
     # A tempo that the user gives holds for the whole song.
     parts = [] if project.bpm else tempos(sound, result)
     # Parts whose beats are all beats of a steady song leave no doubt about the rest of it.
     result["one_grid"] = result["steady"] and all(_on_beats_of(part, result) for part in parts)
     if result["steady"] and not result["clear"] and not result["one_grid"]:
-        # A part with another tempo is heard, so a busy bass may only have looked like one tempo.
+        # A part with another tempo is heard, so the song may only have looked like one tempo.
         result["steady"], parts = False, []
+    if project.beat is not None and not result["steady"]:
+        # Only the user knows where the beat is, and one beat does not tell that for parts with their own tempo.
+        parts = []
     if result["one_grid"]:
         parts = _over_song(parts, result, duration)
     result["phase"] = round(result["phase"] + project.start, 3)
