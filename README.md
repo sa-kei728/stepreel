@@ -10,6 +10,7 @@
 
 You give it the footage of the game screen, optionally the footage of your feet, and a few notes. Claude Code looks at still pictures of the footage and writes an edit plan. You correct the plan, and the tool makes the video.
 
+- The songs in a long recording are found by their beat.
 - The song is never cut. Explanations in slow motion come after it.
 - Captions and texts never cover the arrows or the judgement.
 - Two cameras are matched by their sound. Borders of replays are moved to the beat.
@@ -56,6 +57,8 @@ stepreel plan projects/my-song                # writes work/plan.json
 stepreel render projects/my-song --preview    # small and fast
 stepreel render projects/my-song              # out/video.mp4, captions.srt, description.txt
 ```
+
+With a long recording of several songs, `stepreel songs <recording>` shows the times of each song, ready to paste into `project.toml`.
 
 Read every sentence of `work/plan.json` before you publish. AI makes mistakes.
 

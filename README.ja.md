@@ -10,6 +10,7 @@
 
 ゲーム画面の映像と、あれば足元の映像、短いメモを渡します。Claude Codeが映像の静止画を見て編集案を書きます。それを人が直すと、ツールが動画を作ります。
 
+- 長い録画の中の曲は、拍を手がかりに見つけます。
 - 曲は途中で切りません。スローでの解説は、曲の後に入れます。
 - 字幕や文字が、矢印や判定に重なりません。
 - 2台のカメラを音で合わせます。スローの始まりと終わりは拍に合わせます。
@@ -56,6 +57,8 @@ stepreel plan projects/my-song                # work/plan.jsonを作る
 stepreel render projects/my-song --preview    # 小さく速い確認用
 stepreel render projects/my-song              # out/にvideo.mp4、captions.srt、description.txt
 ```
+
+何曲も続けて撮った長い録画では、`stepreel songs <録画>` が、各曲の時刻を `project.toml` に貼れる形で表示します。
 
 公開の前に、`work/plan.json` の文をすべて読んでください。AIは間違えることがあります。
 
