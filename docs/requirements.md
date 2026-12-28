@@ -72,7 +72,7 @@ stepreelが満たすべきことと、その理由です。作り方を決めた
 | REQ-032 | 概要欄の文に、AIの案と合成音声を使ったことを、使ったときだけ書く | 見る人に正直に伝える | 必須 | `test_description_names_the_ai_and_the_voice` |
 | REQ-033 | VOICEVOXを使うとき、クレジットの指定がなければ止まる | 利用規約が、表記を求めている | 必須 | `test_mistakes_are_explained` |
 | REQ-034 | 概要欄のチャプターは、0:00から始まり、10秒以上のものが3つ以上あるときだけ書く | YouTubeがチャプターとして扱う条件である | 推奨 | `test_chapters_need_three_of_ten_seconds` |
-| REQ-035 | 映像、静止画、編集案を、Claude Codeと、指定された音声エンジン以外に送らない | 公開するかどうかは、撮った人が決める | 必須 | なし(コードを読んで確かめる) |
+| REQ-035 | 映像、静止画、編集案を、Claude Codeと、指定された音声エンジン以外に送らない | 公開するかどうかは、撮った人が決める | 必須 | `test_nothing_is_sent_without_ai_and_a_voice`、`test_voicevox_is_the_only_destination`、`test_only_ffmpeg_claude_and_powershell_are_started` |
 | REQ-036 | 映像とプロジェクトのフォルダは、gitの対象にならない | 個人の映像と、他者の楽曲を公開しない | 必須 | `test_footage_is_never_committed` |
 
 ### 使いやすさと性能
@@ -139,9 +139,9 @@ ISO/IEC 25010:2023の9つの特性と、対応する要求です。
 | 1 | 理由 | 40/40 | |
 | 2 | 要求は1つずつ | 40/40 | |
 | 3 | 合否が決まる | 40/40 | |
-| 4 | 受け入れ条件 | 38/40 | REQ-035とREQ-040は、テストで確かめていない |
-| 5 | テスト | 38/38 | テストが挙がっている要求。名前があることは `test_requirements_name_real_tests` が確かめる |
+| 4 | 受け入れ条件 | 39/40 | REQ-040は、テストで確かめていない |
+| 5 | テスト | 39/39 | テストが挙がっている要求。名前があることは `test_requirements_name_real_tests` が確かめる |
 | 6 | 仮の数値 | 3/3 | |
 | 7 | 品質特性 | 9/9 | |
 | 8 | うまくいかないとき | 35/35 | |
-| 9 | 残っている矛盾 | 0 | |
+| 9 | 残っている矛盾 | 1 | REQ-035: プロキシの環境変数があるときと、音声エンジンが別の宛先へ転送を返したときは、`url` 以外にも解説の文が送られる([D-2](decisions/D-2.md)) |
