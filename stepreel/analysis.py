@@ -18,6 +18,7 @@ HELD = 4         # windows that have to agree before a tempo counts, so about 11
 CHECKED = 4.0    # s of a part whose beats are compared with its grid on their own
 DRIFT = 0.025    # s that the beats of such a piece may be away from the grid
 SOUNDING = 0.8   # of the beats of a part have the bass drum on them
+FAINT = 0.25     # of the loud bass of the song. A part whose beats are weaker than this has no bass drum
 
 
 def blur(values, kernel):
@@ -204,16 +205,17 @@ def _strongest(low):
 
 
 def _holds(low, section):
-    """Whether the bass drum is on the grid of the section, and stays there.
+    """Whether the bass drum is on the grid of the section, and stays there. `low` is the bass of the whole song.
 
     Hits at random times are on many beats of some grid by chance, but not on almost all of them. A tempo that
-    slowly changes drifts away from its grid.
+    slowly changes drifts away from its grid. In a break without the bass drum, a little of the cymbals is heard in
+    the bass, often half a beat away from the beat. That is faint beside the bass drum in the rest of the song.
     """
     times = _beats(section, section["from"], section["to"])
     at = np.clip(np.rint(times / FRAME).astype(int), 0, len(low) - 1)
     heard = _strongest(low)[at]
     usual = np.median(heard)
-    if not usual or np.mean(heard > 0.5 * usual) < SOUNDING:
+    if not usual or usual < FAINT * np.percentile(low, 99) or np.mean(heard > 0.5 * usual) < SOUNDING:
         return False
     away = {}
     for time, strength in zip(times, heard, strict=True):

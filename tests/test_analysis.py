@@ -198,6 +198,46 @@ def test_half_time_drums_keep_the_beat_of_the_whole_song(settings, monkeypatch, 
         assert min(abs(moved - beat) for beat in beats) <= 0.03
 
 
+def break_song(bpm, cymbal=0.15, start=0.31):
+    """A song of one tempo in 4/4: 12 bars, a break of 8 bars, and 12 bars. Return the sound and the beats.
+
+    The cymbal is always between the beats. Outside the break, the bass drum is on every beat and the snare on 2
+    and 4. In the break, only the cymbal is left.
+    """
+    random = np.random.default_rng(0)
+    beat = 60 / bpm
+    result = 0.02 * random.standard_normal(int((start + 128 * beat + 0.5) * analysis.RATE))
+    part = np.arange(4000) / analysis.RATE
+
+    def add(at, sound):
+        first = int(at * analysis.RATE)
+        result[first:first + 4000] += sound[:len(result) - first]
+
+    for number in range(128):
+        time = start + number * beat
+        if not 48 <= number < 80:
+            add(time, 0.6 * np.sin(2 * np.pi * 55 * part) * np.exp(-14 * part))
+            if number % 2:
+                add(time, 0.35 * random.standard_normal(4000) * np.exp(-30 * part))
+        add(time + beat / 2, cymbal * random.standard_normal(4000) * np.exp(-60 * part))
+    return result.astype(np.float32), [start + number * beat for number in range(128)]
+
+
+# The second cymbal is loud: more of it is heard in the bass, and the song as a whole may be judged as not steady.
+@pytest.mark.parametrize("cymbal", [0.15, 0.5])
+@pytest.mark.parametrize("bpm", [120, 125, 128, 130, 132, 135, 138, 140, 142, 145, 155, 160, 170, 174])
+def test_break_without_the_bass_drum_does_not_move_the_beat(settings, monkeypatch, bpm, cymbal):
+    sound, beats = break_song(bpm, cymbal)
+    found = analyzed(settings, monkeypatch, sound)
+    if cymbal == 0.15 and bpm not in (155, 160, 170):
+        assert found["steady"]
+    for time in np.arange(beats[0], beats[-1], 0.1):
+        moved = analysis.nearest_beat(found, 10 + time) - 10
+        near = min(abs(moved - beat) for beat in beats) <= 0.03
+        # Only in a song that is not steady as a whole may a time stay where it is.
+        assert near or (not found["steady"] and moved == pytest.approx(time, abs=0.001))
+
+
 def test_half_tempo_keeps_its_own_beat_in_a_song_that_is_steady_as_a_whole(settings, monkeypatch):
     sound, beats, _ = changing_song(SOFLAN)
     found = analyzed(settings, monkeypatch, sound)
