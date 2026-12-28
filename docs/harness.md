@@ -2,7 +2,7 @@
 
 [日本語](ja/harness.md)
 
-This template declares [pstack-jp](https://github.com/sa-kei728/pstack-jp), the Japanese edition of pstack, as a Claude Code plugin. pstack is a set of 60 skills and 2 subagents for AI-assisted engineering. The skill names and commands are in English, and the instructions are in Japanese. No pstack files are copied into the repository.
+This repository declares [pstack-jp](https://github.com/sa-kei728/pstack-jp), the Japanese edition of pstack, as a Claude Code plugin. pstack is a set of 60 skills and 2 subagents for AI-assisted engineering. The skill names and commands are in English, and the instructions are in Japanese. No pstack files are copied into the repository.
 
 You do not have to remember or type pstack commands. Ask for what you want in plain words, and Claude Code picks a skill when one fits. See [Use](#use).
 
@@ -92,7 +92,7 @@ Delete `.claude/skills/pstack-auto/` and the `permissions` entry for `pstack-jp`
 
 ## Why pstack-jp
 
-The original pstack is published in English in [cursor/plugins](https://github.com/cursor/plugins). [backnotprop/pstack](https://github.com/backnotprop/pstack) mirrors it and makes it work in more agents, and pstack-jp translates that mirror into Japanese. pstack-jp takes in the mirror's changes every week, but the pin above keeps them out of this template until you update it.
+The original pstack is published in English in [cursor/plugins](https://github.com/cursor/plugins). [backnotprop/pstack](https://github.com/backnotprop/pstack) mirrors it and makes it work in more agents, and pstack-jp translates that mirror into Japanese. pstack-jp takes in the mirror's changes every week, but the pin above keeps them out of this repository until you update it.
 
 To use the English original instead, follow [Remove](#remove) up to the check of `.claude/settings.json`, then add `cursor/plugins` and install `pstack@cursor-plugins` in the same way. Automatic use works only with pstack-jp, because `pstack-auto` reads its files. Do not enable both, because they share the name `pstack`.
 

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>stepreel: commentary videos from dance game footage</title>
+<meta name="description" content="How to turn footage of DanceDanceRevolution and similar games into a commentary video about one song, and how to edit music game videos.">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="top"><div><strong>stepreel</strong><a href="../ja/" lang="ja" hreflang="ja">日本語</a><a href="https://github.com/sa-kei728/stepreel">GitHub</a></div></header>
+<main>
+<div class="intro">
+<h1>Turn one song you danced into a video people watch to the end</h1>
+<p class="lead">stepreel is a free tool that makes a commentary video about one song from footage of a dance game, such as DanceDanceRevolution. AI writes the edit plan, you correct it, and the tool makes the video.</p>
+<nav aria-label="Contents"><ol>
+<li><a href="#result">What you get</a></li>
+<li><a href="#editing">Editing a music game</a></li>
+<li><a href="#filming">Film it</a></li>
+<li><a href="#setup">Set up</a></li>
+<li><a href="#steps">Make a video</a></li>
+<li><a href="#plan">Correct the edit plan</a></li>
+<li><a href="#voice">Choose a voice</a></li>
+<li><a href="#publish">Check before you publish</a></li>
+<li><a href="#trouble">When something goes wrong</a></li>
+</ol></nav>
+</div>
+
+<section id="result">
+<h2>What you get</h2>
+<p>A landscape video in 1920×1080 at 60 frames per second. It is as long as the song plus about 30 to 60 seconds.</p>
+<figure class="wide">
+<video controls preload="none" poster="play.jpg" src="sample.mp4"></video>
+<figcaption>A sample made with an invented game. It has captions but no voice, and a person wrote its edit plan.</figcaption>
+</figure>
+<p>The parts come in this order. The number of replays, and whether there is a result, depend on your footage.</p>
+<figure class="wide diagram timeline" tabindex="0">
+<svg viewBox="0 0 1000 110" role="img" aria-label="Title, play, replay, replay, result, closing">
+<rect class="info" x="0" y="0" width="70" height="64"/><rect class="screen" x="74" y="0" width="560" height="64"/><rect class="feet" x="638" y="0" width="110" height="64"/><rect class="feet" x="752" y="0" width="110" height="64"/><rect class="text" x="866" y="0" width="62" height="64"/><rect class="info" x="932" y="0" width="68" height="64"/>
+<text x="35" y="33">Title</text><text x="354" y="33">Play, never cut</text><text x="693" y="33">Replay</text><text x="807" y="33">Replay</text><text x="897" y="33">Result</text><text x="966" y="33">Closing</text>
+<text class="out" x="354" y="92">The whole song at its own speed</text><text class="out" x="750" y="92">Half or three quarters of the speed</text>
+</svg>
+</figure>
+<p>You also get a caption file (<code>captions.srt</code>) and a text to paste into the description (<code>description.txt</code>).</p>
+</section>
+
+<section id="editing">
+<h2>Editing a music game</h2>
+<p>Videos of people talking get better when you cut the pauses and put large texts on the picture. In a music game, the same edits break the song and the chart. stepreel keeps to the following on its own.</p>
+<h3>Never cut the song</h3>
+<p>Viewers follow the arrows while they listen. One cut moves the beat, and nobody knows any more which step belongs to which note. So the play is shown in one piece, and detailed explanations come after the song.</p>
+<h3>Put nothing over the arrows and the judgement</h3>
+<p>The picture is divided into areas. Captions, feet, and facts about the song stay outside of the game screen. The shape of your player footage decides the layout.</p>
+<div class="pair wide">
+<figure class="diagram"><svg viewBox="0 0 384 216" role="img" aria-label="Game screen at the top left, tall player view on the right, song facts and captions below">
+<rect class="screen" width="268" height="150"/><rect class="info" y="152" width="268" height="12"/><rect class="text" y="166" width="268" height="50"/><rect class="feet" x="270" width="114" height="216"/>
+<text x="134" y="76">Game screen</text><text x="134" y="192">Captions</text><text x="327" y="108">Feet</text></svg>
+<figcaption>Feet filmed in portrait</figcaption></figure>
+<figure class="diagram"><svg viewBox="0 0 384 216" role="img" aria-label="Game screen at the top left, song facts on the right, wide player view at the bottom left, captions at the bottom right">
+<rect class="screen" width="281" height="157"/><rect class="info" x="283" width="101" height="157"/><rect class="feet" y="159" width="172" height="57"/><rect class="text" x="174" y="159" width="210" height="57"/>
+<text x="140" y="79">Game screen</text><text x="333" y="79">Song</text><text x="86" y="188">Feet</text><text x="279" y="188">Captions</text></svg>
+<figcaption>Feet filmed in landscape</figcaption></figure>
+<figure class="diagram"><svg viewBox="0 0 384 216" role="img" aria-label="Large game screen in the middle, song facts and captions below">
+<rect class="screen" x="40" width="304" height="171"/><rect class="info" y="173" width="384" height="10"/><rect class="text" y="185" width="384" height="31"/>
+<text x="192" y="86">Game screen</text><text x="192" y="201">Captions</text></svg>
+<figcaption>No footage of the feet</figcaption></figure>
+</div>
+<h3>Start and end slow motion on a beat</h3>
+<p>The tool finds the tempo and the beat in the sound, and moves the borders of each replay to the nearest beat. Slow sound keeps its pitch, so the song stays recognizable. When a song changes its tempo, nothing is moved, because a wrong beat is worse than none.</p>
+<div class="pair wide">
+<figure><img src="feet.jpg" alt="A replay with the feet in large and the game screen in small" width="1280" height="720" loading="lazy"><figcaption>A replay about footwork shows the feet in large.</figcaption></figure>
+<figure><img src="arrows.jpg" alt="A replay with the game screen in large and the feet in small" width="1280" height="720" loading="lazy"><figcaption>A replay about reading the chart shows the screen in large.</figcaption></figure>
+</div>
+<h3>Do not talk too much</h3>
+<p>At least half of the play has no narration. The game gets quieter only while the voice speaks.</p>
+<h3>Match two cameras by their sound</h3>
+<p>When you film the screen and the feet with two cameras, the tool compares the music in both files. It does so in three places. When the results do not agree, it stops instead of guessing.</p>
+<h3>Say nothing that nobody saw</h3>
+<p>Every sentence records what it is based on: your notes, the still pictures, the analysis of sound and movement, or the facts about the song. This keeps the AI from inventing scores or names of techniques.</p>
+</section>
+
+<section id="filming">
+<h2>Film it</h2>
+<p>First read the filming rules of the arcade, and ask the staff if they are not clear.</p>
+<h3>The game screen</h3>
+<ul>
+<li>Film in 1080p at 60 frames per second. At 30, moving arrows get blurred.</li>
+<li>Switch HDR off. The setting is called "HDR Video" on an iPhone, and "HDR" or "HDR10+" on Android.</li>
+<li>Use a tripod or another fixed place, as straight in front as you can. If the picture is at an angle, you can correct it later with its four corners.</li>
+<li>Lock exposure and focus before the song starts. Otherwise the brightness changes with every flash on the screen.</li>
+</ul>
+<h3>The feet</h3>
+<ul>
+<li>Film from behind, with the whole pad and both feet in the picture. Portrait and landscape both work.</li>
+<li>Record the sound too. The tool needs it to match the two files.</li>
+<li>Choose a direction without other customers. The tool does not blur faces.</li>
+</ul>
+<h3>Both</h3>
+<ul>
+<li>Start recording before the title of the song appears, and do not stop before the result screen.</li>
+<li>One video that already shows screen and feet side by side works too. You say later where each of them is.</li>
+</ul>
+</section>
+
+<section id="setup">
+<h2>Set up</h2>
+<p>stepreel runs on Ubuntu 24.04. On Windows, use Ubuntu in <a href="https://learn.microsoft.com/en-us/windows/wsl/install">WSL2</a>. You need:</p>
+<ul>
+<li>Python 3.12, which comes with Ubuntu 24.04.</li>
+<li><a href="https://code.claude.com/docs">Claude Code</a>, the AI that writes the edit plan. It needs a subscription or an API account, and each plan counts toward your usage.</li>
+<li><a href="https://voicevox.hiroshiba.jp/">VOICEVOX</a>, a free program that reads Japanese only. For English, use captions, or the voice of Windows for a preview.</li>
+</ul>
+<pre><code>sudo apt install python3-venv fonts-noto-cjk
+git clone https://github.com/sa-kei728/stepreel.git
+cd stepreel
+python3 -m venv .venv
+.venv/bin/pip install -e .
+source .venv/bin/activate
+stepreel doctor</code></pre>
+<p>The last command shows what was found and what is missing. In a new terminal, run <code>source .venv/bin/activate</code> in the folder <code>stepreel</code> again.</p>
+<h3>Try it without footage</h3>
+<p>With footage of an invented game, you can see whether everything works. This uses no AI and no voice.</p>
+<pre><code>stepreel demo projects/demo --language en
+stepreel make projects/demo</code></pre>
+</section>
+
+<section id="steps">
+<h2>Make a video</h2>
+<h3>1. Create a folder and add the footage</h3>
+<pre><code>stepreel new projects/my-song</code></pre>
+<p>Put your footage into <code>projects/my-song</code> as <code>screen.mp4</code> (the game) and <code>player.mp4</code> (the feet).</p>
+<h3>2. Write the facts about the song</h3>
+<p>In <code>project.toml</code>, write the title, the chart, and the range to use: from the title screen to the result screen. Set <code>language</code> to <code>"en"</code>, and choose <a href="#voice">a voice for English</a>.</p>
+<pre><code>title = "Song title"
+artist = "Artist"
+chart = "SP EXPERT 14"
+language = "en"
+[range]
+start = "0:12"
+end = "2:20"</code></pre>
+<h3>3. Write notes about what you want to say</h3>
+<p>Write them as a list in <code>notes.md</code>. Nothing improves the commentary more, because the footage only shows what can be seen.</p>
+<pre><code>- Result: personal best, two GREATs in the last eighth notes
+- Difficult: the crossovers from 1:05. Starting on the right foot helps
+- Watch for: in the second half, stay low and do not lift the feet much</code></pre>
+<h3>4. Make the edit plan</h3>
+<pre><code>stepreel plan projects/my-song</code></pre>
+<p>The tool studies sound and movement. Then the AI looks at still pictures and writes the plan. It checks the replays a second time with pictures that are closer together. For a song of two minutes, this took about two minutes.</p>
+<h3>5. Check it, and make the video</h3>
+<pre><code>stepreel render projects/my-song --preview
+stepreel render projects/my-song</code></pre>
+<p>The first line makes a small video to check, <code>out/preview.mp4</code>. Correct the plan, and make the final <code>out/video.mp4</code> with the second line. Rendering uses no AI, so you can repeat it as often as you like.</p>
+</section>
+
+<section id="plan">
+<h2>Correct the edit plan</h2>
+<p>The plan is <code>work/plan.json</code>. Open it in a text editor, and read every sentence before you publish. AI can mix up left and right, or misread a number on the result screen.</p>
+<pre><code>{
+  "kind": "replay",
+  "heading": "Crossovers in the second half",
+  "start": 65.2, "end": 71.0,
+  "speed": 0.5,
+  "focus": "player",
+  "narration": [
+    {"at": 65.5, "text": "Starting on the right foot makes this easier.", "basis": "notes"}
+  ]
+}</code></pre>
+<div class="table"><table>
+<thead><tr><th>Entry</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>kind</code></td><td><code>card</code> is the title or the closing, <code>play</code> the whole song, <code>replay</code> slow motion, and <code>result</code> the result screen. There is exactly one <code>play</code>.</td></tr>
+<tr><td><code>start</code>, <code>end</code></td><td>Times in the screen footage, in seconds. In a <code>card</code>, <code>start</code> is 0 and <code>end</code> is its length.</td></tr>
+<tr><td><code>speed</code></td><td>The speed of a replay: 0.5, 0.75, or 1.</td></tr>
+<tr><td><code>focus</code></td><td>The view shown in large: <code>screen</code> for the game, <code>player</code> for the feet.</td></tr>
+<tr><td><code>at</code></td><td>When the sentence starts. Also in slow motion, this is the time in the original footage.</td></tr>
+<tr><td><code>basis</code></td><td>What the sentence is based on: <code>notes</code>, <code>frames</code> (the still pictures), <code>analysis</code>, or <code>project</code> (facts about the song). Check the ones with <code>frames</code> most carefully.</td></tr>
+</tbody></table></div>
+<p>When something is written wrongly or breaks a rule, the tool says where and why before it makes the video. Running <code>stepreel plan</code> again writes a new plan and keeps the last one as <code>work/plan-old-1.json</code>.</p>
+</section>
+
+<section id="voice">
+<h2>Choose a voice</h2>
+<p>Choose it under <code>[voice]</code> in <code>project.toml</code>.</p>
+<div class="table"><table>
+<thead><tr><th><code>engine</code></th><th>When to use it</th></tr></thead>
+<tbody>
+<tr><td><code>voicevox</code></td><td>For videos in Japanese that you publish. Start VOICEVOX first. It does not read English.</td></tr>
+<tr><td><code>windows</code></td><td>For previews. From WSL2, it uses a voice that Windows has for your language. Check the terms of Windows before you publish it.</td></tr>
+<tr><td><code>silent</code></td><td>Captions without a voice. Use it also when you want to record your own voice afterwards.</td></tr>
+</tbody></table></div>
+<p>Videos with VOICEVOX need a credit such as "VOICEVOX:ずんだもん". Each character also has its own terms, which you find from the <a href="https://voicevox.hiroshiba.jp/">official site</a>. The credit you write becomes part of the description. For an English video, start with this:</p>
+<pre><code>[voice]
+engine = "silent"</code></pre>
+</section>
+
+<section id="publish">
+<h2>Check before you publish</h2>
+<p>stepreel publishes nothing. Before you do, check these points yourself.</p>
+<ul>
+<li><strong>Rights to the game and the music.</strong> Some home games have guidelines for videos. For filmed footage of the DDR arcade game, we found none as of December 2026. Look for the newest statement of the owners, and take a video down when they ask you to. For some songs, the rights checks of a video site limit income or visibility.</li>
+<li><strong>People and names.</strong> Watch the whole video for other customers, staff, player names on the screen, and comments from a stream.</li>
+<li><strong>Rules of the arcade.</strong> Some allow filming but not publishing.</li>
+<li><strong>Use of AI and a synthetic voice.</strong> The text for the description says so by itself. Please leave it in. When the video site asks about it, follow its rules.</li>
+<li><strong>Whether the commentary is right.</strong> Compare scores, difficulty, and footwork with the footage.</li>
+</ul>
+<p>The AI receives still pictures of your footage, the facts about the song, and your notes. It does not receive the video or the sound. Cut out what it should not see with <code>crop</code>.</p>
+</section>
+
+<section id="trouble">
+<h2>When something goes wrong</h2>
+<details><summary>There is more in the picture than the game screen</summary>
+<p>Save a picture with a grid, and read the left and top position, the width, and the height of the part you want.</p>
+<pre><code>stepreel frame projects/my-song/screen.mp4 0:30 grid.png</code></pre>
+<p>Write them into <code>project.toml</code> as <code>crop = [left, top, width, height]</code>. If the screen is at an angle, use <code>corners</code> instead: top left, top right, bottom left, bottom right.</p></details>
+<details><summary>One video shows both the screen and the feet</summary>
+<p>Write the same <code>file</code> under <code>[screen]</code> and <code>[player]</code>, and give each of them its own <code>crop</code>.</p></details>
+<details><summary>"The sound of the two files does not match"</summary>
+<p>The tool could not match the two files by their sound. Check that both show the same song. If they do, find one moment in both, such as the first note, and write "time in the player footage minus time in the screen footage" in seconds as <code>offset</code> under <code>[player]</code>.</p></details>
+<details><summary>The tempo is wrong</summary>
+<p>Write it into <code>project.toml</code>, such as <code>bpm = 150</code>. Leave it out for a song that changes its tempo. Replays then start at the time you give, and not on a beat.</p></details>
+<details><summary>VOICEVOX does not answer (WSL2)</summary>
+<p>WSL2 cannot always see VOICEVOX on Windows. Write these two lines into <code>.wslconfig</code> in your Windows user folder, run <code>wsl --shutdown</code>, and open Ubuntu again. This needs Windows 11.</p>
+<pre><code>[wsl2]
+networkingMode=mirrored</code></pre>
+<p>The command stops every Ubuntu that is running, so save your work first.</p></details>
+<details><summary>The colors look pale</summary>
+<p>The footage is HDR. Switch HDR off the next time. For the footage you have, export it as SDR on your phone or in an editor first.</p></details>
+<details><summary>Rendering is slow</summary>
+<p>With an NVIDIA GPU, write <code>encoder = "h264_nvenc"</code> under <code>[render]</code>. This setting has not been tested well yet. To check a plan, use <code>--preview</code>.</p></details>
+</section>
+<footer>
+<p>Report problems and ideas as a <a href="https://github.com/sa-kei728/stepreel/issues">GitHub issue</a>. Please do not attach footage or personal data.</p>
+<p>stepreel is not an official product. DanceDanceRevolution is a trademark of Konami Digital Entertainment. All pictures and videos on this site show an invented game.</p>
+</footer>
+</main>
+</body>
+</html>

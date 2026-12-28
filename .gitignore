@@ -1,3 +1,23 @@
+# Footage, projects, and videos. They hold the play of a person, and music and pictures of other owners.
+*.[mM][pP]4
+*.[mM][oO][vV]
+*.[mM][kK][vV]
+*.[aA][vV][iI]
+*.m4a
+*.wav
+*.mp3
+/projects/
+/_site/
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+/build/
+/dist/
+
 # Secrets and local environment
 .env
 .env.*

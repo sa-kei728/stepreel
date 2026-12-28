@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>stepreel: ダンスゲームの映像から解説動画を作る</title>
+<meta name="description" content="DanceDanceRevolutionなどのプレー映像から、1曲の解説動画を作るツールの使い方と、音楽ゲームに合った編集の考え方。">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="top"><div><strong>stepreel</strong><a href="../en/" lang="en" hreflang="en">English</a><a href="https://github.com/sa-kei728/stepreel">GitHub</a></div></header>
+<main>
+<div class="intro">
+<h1>踏んだ1曲を、<wbr>最後まで<wbr>見られる<wbr>解説動画に</h1>
+<p class="lead">stepreelは、DanceDanceRevolutionなどのダンスゲームを撮った映像から、1曲の解説動画を作る無料のツールです。編集案はAIが書き、あなたが直し、書き出しは自動で行います。</p>
+<nav aria-label="目次"><ol>
+<li><a href="#result">できあがる動画</a></li>
+<li><a href="#editing">音楽ゲームの編集で守ること</a></li>
+<li><a href="#filming">撮影する</a></li>
+<li><a href="#setup">準備する</a></li>
+<li><a href="#steps">動画を作る</a></li>
+<li><a href="#plan">編集案を直す</a></li>
+<li><a href="#voice">声を選ぶ</a></li>
+<li><a href="#publish">公開の前に確かめる</a></li>
+<li><a href="#trouble">困ったとき</a></li>
+</ol></nav>
+</div>
+
+<section id="result">
+<h2>できあがる動画</h2>
+<p>横長の1920×1080、毎秒60コマの動画です。長さは、曲の長さに30秒から1分ほどを足したものになります。</p>
+<figure class="wide">
+<video controls preload="none" poster="play.jpg" src="sample.mp4"></video>
+<figcaption>架空のゲームで作った見本です。この見本は字幕だけで、声は入っていません。編集案は人が書きました。</figcaption>
+</figure>
+<p>動画は、次の順に並びます。スローと結果は、映像に合わせて増えたり減ったりします。</p>
+<figure class="wide diagram timeline" tabindex="0">
+<svg viewBox="0 0 1000 110" role="img" aria-label="題名、プレー、スロー、スロー、結果、まとめの順に並ぶ">
+<rect class="info" x="0" y="0" width="70" height="64"/><rect class="screen" x="74" y="0" width="560" height="64"/><rect class="feet" x="638" y="0" width="110" height="64"/><rect class="feet" x="752" y="0" width="110" height="64"/><rect class="text" x="866" y="0" width="62" height="64"/><rect class="info" x="932" y="0" width="68" height="64"/>
+<text x="35" y="33">題名</text><text x="354" y="33">プレー(切らない)</text><text x="693" y="33">スロー</text><text x="807" y="33">スロー</text><text x="897" y="33">結果</text><text x="966" y="33">まとめ</text>
+<text class="out" x="354" y="92">曲の始まりから終わりまで、元の速さ</text><text class="out" x="750" y="92">半分か4分の3の速さ</text>
+</svg>
+</figure>
+<p>動画のほかに、字幕ファイル(<code>captions.srt</code>)と、概要欄に貼る文(<code>description.txt</code>)もできます。</p>
+</section>
+
+<section id="editing">
+<h2>音楽ゲームの編集で守ること</h2>
+<p>会話の動画では、間を詰め、大きな文字を重ねると見やすくなります。音楽ゲームでは、同じ編集が曲と譜面を壊します。stepreelは、次のことを自動で守ります。</p>
+<h3>曲を途中で切らない</h3>
+<p>見る人は、曲を聞きながら譜面を追っています。1か所でも切ると拍がずれ、どこを踏んでいるのか分からなくなります。そこで、プレーは最初から最後まで1本で見せ、詳しい解説は曲の後に置きます。</p>
+<h3>矢印と判定の上に、何も重ねない</h3>
+<p>画面を区画に分け、字幕、足元、曲の情報をゲーム画面の外に置きます。配置は、足元の映像の形で決まります。</p>
+<div class="pair wide">
+<figure class="diagram"><svg viewBox="0 0 384 216" role="img" aria-label="左上にゲーム画面、右に縦長の足元、下に曲の情報と字幕">
+<rect class="screen" width="268" height="150"/><rect class="info" y="152" width="268" height="12"/><rect class="text" y="166" width="268" height="50"/><rect class="feet" x="270" width="114" height="216"/>
+<text x="134" y="76">ゲーム画面</text><text x="134" y="192">字幕</text><text x="327" y="108">足元</text></svg>
+<figcaption>足元を縦長に撮ったとき</figcaption></figure>
+<figure class="diagram"><svg viewBox="0 0 384 216" role="img" aria-label="左上にゲーム画面、右に曲の情報、左下に横長の足元、右下に字幕">
+<rect class="screen" width="281" height="157"/><rect class="info" x="283" width="101" height="157"/><rect class="feet" y="159" width="172" height="57"/><rect class="text" x="174" y="159" width="210" height="57"/>
+<text x="140" y="79">ゲーム画面</text><text x="333" y="79">曲の情報</text><text x="86" y="188">足元</text><text x="279" y="188">字幕</text></svg>
+<figcaption>足元を横長に撮ったとき</figcaption></figure>
+<figure class="diagram"><svg viewBox="0 0 384 216" role="img" aria-label="中央に大きなゲーム画面、下に曲の情報と字幕">
+<rect class="screen" x="40" width="304" height="171"/><rect class="info" y="173" width="384" height="10"/><rect class="text" y="185" width="384" height="31"/>
+<text x="192" y="86">ゲーム画面</text><text x="192" y="201">字幕</text></svg>
+<figcaption>足元の映像がないとき</figcaption></figure>
+</div>
+<h3>スローは拍から始め、拍で終える</h3>
+<p>曲のテンポと拍を音から調べ、スローの始まりと終わりを一番近い拍に動かします。遅くしても音の高さは変わらないので、どの曲かが分かります。テンポの変わる曲では、誤った拍に合わせないように、何も動かしません。</p>
+<div class="pair wide">
+<figure><img src="feet.jpg" alt="スローの場面。足元の映像を大きく見せ、ゲーム画面を小さく並べている" width="1280" height="720" loading="lazy"><figcaption>足運びを説明するスローでは、足元を大きくします。</figcaption></figure>
+<figure><img src="arrows.jpg" alt="スローの場面。ゲーム画面を大きく見せ、足元を小さく並べている" width="1280" height="720" loading="lazy"><figcaption>譜面の読み方を説明するスローでは、画面を大きくします。</figcaption></figure>
+</div>
+<h3>話しすぎない</h3>
+<p>プレー中の半分以上は、解説を入れません。解説の間だけゲームの音を下げ、終わると元に戻します。</p>
+<h3>2台のカメラを音で合わせる</h3>
+<p>画面と足元を別々に撮ったときは、両方に入った曲の音を比べて時刻を合わせます。3か所で比べ、結果がそろわないときは、推測で進めずに止まります。</p>
+<h3>見ていないことを言わない</h3>
+<p>解説の1文ごとに、根拠を記録します。根拠は、あなたのメモ、映像の静止画、音と動きの解析、曲の情報のどれかです。スコアや技の名前を、AIが想像で足すことを防ぐためです。</p>
+</section>
+
+<section id="filming">
+<h2>撮影する</h2>
+<p>最初に、店舗の撮影ルールを確かめ、必要なら店員に聞いてください。</p>
+<h3>ゲーム画面</h3>
+<ul>
+<li>1080p、毎秒60コマで撮ります。30コマでは、流れる矢印がぼやけます。</li>
+<li>HDRを切ります。iPhoneでは「HDRビデオ」、Androidでは「HDR」や「HDR10+」という設定です。</li>
+<li>三脚などで固定し、できるだけ正面から撮ります。斜めになったときは、後で四隅を指定して直せます。</li>
+<li>明るさとピントを、曲の始まる前に固定します。自動のままだと、画面が光るたびに明るさが変わります。</li>
+</ul>
+<h3>足元</h3>
+<ul>
+<li>後ろから、パネル全体と両足が入るように撮ります。縦長でも横長でも使えます。</li>
+<li>音も録ります。画面の映像と合わせるために使います。</li>
+<li>ほかのお客さんが入らない向きを選びます。このツールは、人の顔をぼかしません。</li>
+</ul>
+<h3>どちらも</h3>
+<ul>
+<li>曲名が出る前に録画を始め、結果の画面まで止めません。</li>
+<li>画面と足元が1つの動画に並んでいても使えます。後で、それぞれの位置を指定します。</li>
+</ul>
+</section>
+
+<section id="setup">
+<h2>準備する</h2>
+<p>Ubuntu 24.04で動きます。Windowsでは、<a href="https://learn.microsoft.com/ja-jp/windows/wsl/install">WSL2</a>のUbuntuを使います。次のものが必要です。</p>
+<ul>
+<li>Python 3.12。Ubuntu 24.04に入っています。</li>
+<li><a href="https://code.claude.com/docs">Claude Code</a>。編集案を書くAIです。契約が必要で、使った分は利用枠に数えられます。</li>
+<li><a href="https://voicevox.hiroshiba.jp/">VOICEVOX</a>。日本語を読む無料のソフトです。なくても、字幕だけの動画を作れます。</li>
+</ul>
+<pre><code>sudo apt install python3-venv fonts-noto-cjk
+git clone https://github.com/sa-kei728/stepreel.git
+cd stepreel
+python3 -m venv .venv
+.venv/bin/pip install -e .
+source .venv/bin/activate
+stepreel doctor</code></pre>
+<p>最後のコマンドは、見つかったものと足りないものを表示します。新しい端末を開いたときは、<code>stepreel</code> のフォルダで <code>source .venv/bin/activate</code> をもう一度実行します。</p>
+<h3>映像なしで試す</h3>
+<p>架空のゲームの映像で、最後まで動くかを確かめられます。AIも声も使いません。</p>
+<pre><code>stepreel demo projects/demo
+stepreel make projects/demo</code></pre>
+</section>
+
+<section id="steps">
+<h2>動画を作る</h2>
+<h3>1. フォルダを作り、映像を入れる</h3>
+<pre><code>stepreel new projects/my-song</code></pre>
+<p><code>projects/my-song</code> に、映像を <code>screen.mp4</code>(画面)と <code>player.mp4</code>(足元)という名前で入れます。</p>
+<h3>2. 曲の情報を書く</h3>
+<p><code>project.toml</code> に、曲名、譜面、使う範囲を書きます。範囲は、曲名の画面から結果の画面までです。</p>
+<pre><code>title = "曲名"
+artist = "アーティスト名"
+chart = "SP EXPERT 14"
+
+[range]
+start = "0:12"
+end = "2:20"</code></pre>
+<h3>3. 言いたいことをメモに書く</h3>
+<p><code>notes.md</code> に、箇条書きで書きます。解説の質は、ここで一番変わります。映像から分かるのは、見えることだけだからです。</p>
+<pre><code>- 結果: 自己ベスト。最後の8分で2回GREATが出た
+- 難しいところ: 1:05からの交互。右足から入ると楽になる
+- 見てほしいこと: 後半は腰を落として、足を上げすぎない</code></pre>
+<h3>4. 編集案を作る</h3>
+<pre><code>stepreel plan projects/my-song</code></pre>
+<p>音と動きを調べた後、AIが静止画を見て編集案を書きます。スローの場面は、細かい間隔の静止画でもう一度確かめます。2分の曲で、2分ほどかかりました。</p>
+<h3>5. 確かめて、書き出す</h3>
+<pre><code>stepreel render projects/my-song --preview
+stepreel render projects/my-song</code></pre>
+<p>1行目は、小さな確認用の動画を <code>out/preview.mp4</code> に作ります。編集案を直し、よければ2行目で本番の <code>out/video.mp4</code> を作ります。書き出しではAIを使わないので、何度でもやり直せます。</p>
+</section>
+
+<section id="plan">
+<h2>編集案を直す</h2>
+<p>編集案は <code>work/plan.json</code> です。文字を編集するソフトで開き、公開する前に、すべての文を読んでください。AIは、左右の足や結果の数字を間違えることがあります。</p>
+<pre><code>{
+  "kind": "replay",
+  "heading": "後半の交互",
+  "start": 65.2, "end": 71.0,
+  "speed": 0.5,
+  "focus": "player",
+  "narration": [
+    {"at": 65.5, "text": "右足から入ると、楽に踏めます。", "basis": "notes"}
+  ]
+}</code></pre>
+<div class="table"><table>
+<thead><tr><th>項目</th><th>意味</th></tr></thead>
+<tbody>
+<tr><td><code>kind</code></td><td><code>card</code> は題名とまとめ、<code>play</code> は曲の全体、<code>replay</code> はスロー、<code>result</code> は結果です。<code>play</code> は1つだけです。</td></tr>
+<tr><td><code>start</code>、<code>end</code></td><td>画面の映像での時刻(秒)です。<code>card</code> では、<code>start</code> を0にし、<code>end</code> に長さを書きます。</td></tr>
+<tr><td><code>speed</code></td><td>スローの速さです。0.5、0.75、1から選びます。</td></tr>
+<tr><td><code>focus</code></td><td>大きく見せる映像です。<code>screen</code> は画面、<code>player</code> は足元です。</td></tr>
+<tr><td><code>at</code></td><td>その文を読み始める時刻です。スローの中でも、元の映像での時刻を書きます。</td></tr>
+<tr><td><code>basis</code></td><td>文の根拠です。<code>notes</code> はメモ、<code>frames</code> は静止画、<code>analysis</code> は解析、<code>project</code> は曲の情報です。<code>frames</code> の文は、特によく確かめてください。</td></tr>
+</tbody></table></div>
+<p>書き間違いや規則の違反があると、書き出す前に場所と理由を表示します。<code>stepreel plan</code> をもう一度実行すると新しい案になり、前の案は <code>work/plan-old-1.json</code> に残ります。</p>
+</section>
+
+<section id="voice">
+<h2>声を選ぶ</h2>
+<p><code>project.toml</code> の <code>[voice]</code> で選びます。</p>
+<div class="table"><table>
+<thead><tr><th><code>engine</code></th><th>使う場面</th></tr></thead>
+<tbody>
+<tr><td><code>voicevox</code></td><td>公開する動画。日本語だけを読みます。先にVOICEVOXを起動しておきます。</td></tr>
+<tr><td><code>windows</code></td><td>確認用。WSL2から、Windowsに入っている声を使います。公開に使う前に、Windowsの利用条件を確かめてください。</td></tr>
+<tr><td><code>silent</code></td><td>声を入れず、字幕だけにします。自分の声を後から録るときにも使えます。</td></tr>
+</tbody></table></div>
+<p>VOICEVOXで公開するときは、「VOICEVOX:ずんだもん」のようなクレジットが必要です。キャラクターごとにも利用規約があるので、<a href="https://voicevox.hiroshiba.jp/">公式サイト</a>から確かめてください。書いたクレジットは、概要欄の文に入ります。</p>
+<pre><code>[voice]
+engine = "voicevox"
+speaker = 3
+credit = "VOICEVOX:ずんだもん"</code></pre>
+</section>
+
+<section id="publish">
+<h2>公開の前に確かめる</h2>
+<p>stepreelは、動画をどこにも公開しません。公開する前に、次のことを自分で確かめてください。</p>
+<ul>
+<li><strong>ゲームと楽曲の権利。</strong>家庭用ゲームには配信のガイドラインがあっても、アーケードのDDRを撮った動画について書かれたものは、2026年12月の時点で見つけられませんでした。権利者の新しい案内を確かめ、削除を求められたら応じてください。楽曲によっては、動画サイトの権利確認で収益や公開が制限されます。</li>
+<li><strong>写り込んだ人と、名前。</strong>ほかのお客さん、店員、画面のプレーヤー名、配信のコメントが入っていないかを、最初から最後まで見ます。</li>
+<li><strong>店舗のルール。</strong>撮影はよくても、公開はだめな店もあります。</li>
+<li><strong>AIと合成音声を使ったこと。</strong>概要欄の文に、自動で書きます。消さないでください。動画サイトに申告の欄があるときは、そこの規則に従います。</li>
+<li><strong>解説の正しさ。</strong>スコア、譜面の難しさ、足運びの説明を、映像と見比べます。</li>
+</ul>
+<p>AIには、映像の静止画、曲の情報、メモが送られます。映像そのものと音は送られません。見せたくないものは、<code>crop</code> で切り抜いてから使ってください。</p>
+</section>
+
+<section id="trouble">
+<h2>困ったとき</h2>
+<details><summary>画面の端に、余計なものが映っている</summary>
+<p>目盛りの付いた静止画を作り、使う部分の左上の位置、幅、高さを読み取ります。</p>
+<pre><code>stepreel frame projects/my-song/screen.mp4 0:30 grid.png</code></pre>
+<p><code>project.toml</code> に <code>crop = [左, 上, 幅, 高さ]</code> と書きます。斜めに映っているときは、代わりに <code>corners</code> で左上、右上、左下、右下の順に四隅を書きます。</p></details>
+<details><summary>1つの動画に、画面と足元が並んでいる</summary>
+<p><code>[screen]</code> と <code>[player]</code> の <code>file</code> に同じ動画を書き、それぞれに <code>crop</code> を付けます。</p></details>
+<details><summary>「The sound of the two files does not match」と出る</summary>
+<p>2つの映像の音から、時刻を合わせられませんでした。同じ曲の映像かを確かめます。合っているときは、曲の最初の音などの同じ瞬間を両方で探し、「足元の時刻-画面の時刻」を <code>[player]</code> の <code>offset</code> に秒で書きます。</p></details>
+<details><summary>テンポが違う</summary>
+<p><code>project.toml</code> に <code>bpm = 150</code> のように書きます。途中でテンポの変わる曲では書きません。その場合、スローは拍に合わせず、指定した時刻のまま始まります。</p></details>
+<details><summary>VOICEVOXが答えない(WSL2)</summary>
+<p>WindowsのVOICEVOXは、そのままではWSL2から見えないことがあります。Windowsのユーザーフォルダにある <code>.wslconfig</code> に次の2行を書き、<code>wsl --shutdown</code> の後でUbuntuを開き直します。Windows 11が必要です。</p>
+<pre><code>[wsl2]
+networkingMode=mirrored</code></pre>
+<p>このコマンドは、動いているUbuntuをすべて止めます。先に作業を保存してください。</p></details>
+<details><summary>色が薄い</summary>
+<p>HDRで撮った映像です。次からはHDRを切って撮ります。今ある映像は、スマートフォンや編集ソフトでSDRに書き出してから使ってください。</p></details>
+<details><summary>書き出しが遅い</summary>
+<p>NVIDIAのGPUがあるときは、<code>[render]</code> に <code>encoder = "h264_nvenc"</code> と書きます。この設定は、まだ十分に試していません。確認だけなら <code>--preview</code> を使います。</p></details>
+</section>
+<footer>
+<p>不具合と要望は、<a href="https://github.com/sa-kei728/stepreel/issues">GitHubのissue</a>へどうぞ。映像や個人の情報は載せないでください。</p>
+<p>stepreelは非公式のツールです。DanceDanceRevolutionは、コナミデジタルエンタテインメントの商標です。このサイトの画像と動画は、すべて架空のゲームのものです。</p>
+</footer>
+</main>
+</body>
+</html>
