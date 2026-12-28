@@ -104,7 +104,12 @@ def analyze(settings):
             print(f"Warning: the {name} footage is HDR. Its colors will look pale. Record in SDR, or convert it first.")
     result = analysis.analyze(settings)
     parts = result["tempos"]
-    if parts:
+    if parts and result["one_grid"]:
+        half = ", ".join(f"from {part['from']:.1f} to {part['to']:.1f} s"
+                         for part in parts if part["bpm"] < result["bpm"])
+        print(f"Beat: {result['bpm']:g} BPM. The bass drum plays at half of it {half}, "
+              "so replays there start and end on every other beat.")
+    elif parts:
         print("Beat: the tempo changes. " + ", ".join(
             f"{part['bpm']:g} BPM from {part['from']:.1f} to {part['to']:.1f} s" for part in parts)
             + ". Outside of these times, nothing is moved to the beat.")

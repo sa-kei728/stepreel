@@ -304,6 +304,35 @@ def tempos(samples):
     return [{key: round(float(section[key]), 3) for key in ("from", "to", "bpm", "phase")} for section in sections]
 
 
+def _on_beats_of(part, song):
+    """Whether every beat of the part is a beat of the whole song: the same or half the tempo, at the same place."""
+    if not any(abs(part["bpm"] * times / song["bpm"] - 1) < 0.015 for times in (1, 2)):
+        return False
+    return all(_off(beat, song) * 60 / song["bpm"] <= 0.03 for beat in _beats(part, part["from"], part["to"]))
+
+
+def _over_song(parts, song, length):
+    """Give a steady song its own grid everywhere, except in the parts at half of its tempo.
+
+    Return an empty list when there is no such part, so that the grid of the whole song is all there is.
+    """
+    period = 60 / song["bpm"]
+    whole = {"bpm": song["bpm"], "phase": song["phase"]}
+    result, at = [], 0.0
+    for part in parts:
+        if part["bpm"] > 0.75 * song["bpm"]:
+            continue
+        if part["from"] > at:
+            result.append({"from": at, "to": part["from"], **whole})
+        # Every other beat of the whole song, which is more exact than the grid of the part.
+        phase = song["phase"] + round((part["phase"] - song["phase"]) / period) * period
+        result.append({**part, "bpm": song["bpm"] / 2, "phase": round(phase, 3)})
+        at = part["to"]
+    if result and at < length:
+        result.append({"from": at, "to": round(length, 3), **whole})
+    return result
+
+
 def _match(part, other):
     """Return the lag in samples at which `part` fits best into `other`. Every pitch counts the same (GCC-PHAT)."""
     size = 2 ** math.ceil(math.log2(len(part) + len(other)))
@@ -357,11 +386,13 @@ def analyze(project):
     duration = project.end - project.start
     sound = _samples(project.screen.file, project.start, duration)
     result = {"start": project.start, "end": project.end, **beat(sound, project.bpm), "offset": 0.0}
-    result["phase"] = round(result["phase"] + project.start, 3)
     # A tempo that the user gives holds for the whole song.
     parts = [] if project.bpm else tempos(sound)
-    if result["steady"] and all(abs(part["bpm"] / result["bpm"] - 1) < 0.015 for part in parts):
-        parts = []  # One tempo all the way. The grid of the whole song is the more exact one.
+    # Parts whose beats are all beats of a steady song leave no doubt about the rest of it.
+    result["one_grid"] = result["steady"] and all(_on_beats_of(part, result) for part in parts)
+    if result["one_grid"]:
+        parts = _over_song(parts, result, duration)
+    result["phase"] = round(result["phase"] + project.start, 3)
     result["tempos"] = [{**part, **{key: round(part[key] + project.start, 3) for key in ("from", "to", "phase")}}
                         for part in parts]
 
