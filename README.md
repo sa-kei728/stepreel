@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-> Turns footage of a dance rhythm game, such as DanceDanceRevolution, into a narrated commentary video about one song.
+> Turns footage of a dance rhythm game, such as DanceDanceRevolution, into a narrated commentary video about one song, made for YouTube.
 
 **Guide: <https://sa-kei728.github.io/stepreel/en/>**. It explains how to film, how the edit works, and what to check before you publish.
 

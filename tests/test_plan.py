@@ -1,5 +1,6 @@
 import copy
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -13,6 +14,12 @@ def test_plan_without_ai_keeps_the_rules(plan, studied):
     assert [segment["kind"] for segment in plan["segments"]] == ["card", "play", "replay"]
 
 
+def test_long_song_name_fits_the_title_without_ai(settings, studied):
+    settings = replace(settings, title="あ" * 120)
+    plan = plans.normalize(plans.offline(settings, studied), studied)
+    assert plans.problems(plan, studied, "ja", True) == []
+
+
 def say(text, at, basis="notes"):
     return {"at": at, "text": text, "basis": basis}
 
@@ -24,6 +31,7 @@ def say(text, at, basis="notes"):
     (lambda p: p["segments"][2].update(end=p["segments"][2]["start"] + 1), "1.5 to 20"),
     (lambda p: p["segments"][0].update(end=60), "2 to 15"),
     (lambda p: p.update(points=[]), "one to four points"),
+    (lambda p: p.update(video_title="あ" * 101), "YouTube takes 100"),
     (lambda p: p["segments"][1]["narration"].append(say("あ" * 61, 5)), "the limit is 60"),
     (lambda p: p["segments"][1]["narration"].append(say("足の動き", 300)), "outside of the segment"),
     (lambda p: p["segments"][1]["narration"].append(say("足の動き", 5, "guess")), "basis"),
