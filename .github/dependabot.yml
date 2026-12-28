@@ -1,9 +1,11 @@
 # Proposes updates once a month. A person looks at them in the monthly inspection; docs/rules.md has the rules.
 # Updates that fix a known vulnerability do not wait for the schedule.
+# Development is frozen (#63), so the limit of 0 stops the proposals. Remove both lines when it goes on.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    open-pull-requests-limit: 0
     schedule:
       interval: monthly
     groups:
@@ -12,6 +14,7 @@ updates:
 
   - package-ecosystem: pip
     directory: /
+    open-pull-requests-limit: 0
     schedule:
       interval: monthly
     groups:
