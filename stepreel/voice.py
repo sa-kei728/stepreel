@@ -35,9 +35,18 @@ $voice.Dispose()
 """
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *arguments):
+        return None  # urllib then raises HTTPError.
+
+
+# The narration goes to the address in the project and nowhere else, so proxies and redirects are not used (REQ-035).
+CONNECTION = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
+
+
 def _request(url, body=None):
     request = urllib.request.Request(url, data=body, method="POST", headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(request, timeout=120) as answer:
+    with CONNECTION.open(request, timeout=120) as answer:
         return answer.read()
 
 
@@ -54,6 +63,9 @@ def _voicevox(project, lines):
                 raise ValueError("no sound")
             path.write_bytes(sound)
     except urllib.error.HTTPError as error:
+        if 300 <= error.code < 400:
+            raise StepreelError(f"The program at {base} points to another address, and stepreel does not follow it. "
+                                "Check url.") from None
         raise StepreelError(f"VOICEVOX refused the text or the speaker {speaker}: {error}") from None
     except (ValueError, TypeError) as error:
         raise StepreelError(f"The program at {base} does not answer like VOICEVOX ({error}). Check url.") from None

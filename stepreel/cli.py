@@ -3,7 +3,6 @@
 import argparse
 import shutil
 import sys
-import urllib.request
 from pathlib import Path
 
 from stepreel import StepreelError, analysis, demo, director, fonts, media, project, render, voice
@@ -118,7 +117,7 @@ def doctor():
     claude = shutil.which("claude")
     print(f"ok       Claude Code: {claude}" if claude else "missing  Claude Code: https://code.claude.com/docs")
     try:
-        with urllib.request.urlopen(f"{voice.URL}/version", timeout=2) as answer:
+        with voice.CONNECTION.open(f"{voice.URL}/version", timeout=2) as answer:
             print(f"ok       VOICEVOX: {answer.read().decode().strip()}")
     except OSError:
         print(f"missing  VOICEVOX: it does not answer at {voice.URL}")

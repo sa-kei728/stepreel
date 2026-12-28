@@ -5,6 +5,7 @@ started program does, so the programs are limited too, and no argument of ffmpeg
 """
 
 import hashlib
+import importlib
 import json
 import re
 import socket
@@ -16,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from stepreel import analysis, cli, media, plan, project, voice
+from stepreel import StepreelError, analysis, cli, media, plan, project, voice
 
 NETWORK = {"socket.connect", "socket.sendto", "socket.sendmsg", "socket.bind", "socket.getaddrinfo",
            "socket.gethostbyname", "socket.gethostbyaddr"}
@@ -92,11 +93,45 @@ def guarded(*programs, address=None):
 
 
 @pytest.fixture(autouse=True)
-def no_proxy(monkeypatch):
-    """A proxy of the machine that runs the tests would be a second destination."""
-    for name in ("http_proxy", "https_proxy", "all_proxy", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"):
+def proxy(monkeypatch):
+    """Set a proxy for every test, because it would be a second destination (#12)."""
+    for name in ("no_proxy", "NO_PROXY", "REQUEST_METHOD"):
         monkeypatch.delenv(name, raising=False)
+    for name in ("http_proxy", "https_proxy", "all_proxy"):
+        monkeypatch.setenv(name, "http://192.0.2.1:3128")
     monkeypatch.setattr(urllib.request, "_opener", None)  # It keeps the proxies of the first request.
+    importlib.reload(voice)  # urllib reads the proxies when voice.CONNECTION is made.
+
+
+@contextmanager
+def voice_engine(answer):
+    """Run a server in place of VOICEVOX. `answer` gets the path and returns the status, the headers, and the body."""
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            status, headers, body = answer(self.path)
+            self.send_response(status)
+            for name, value in headers.items():
+                self.send_header(name, value)
+            self.end_headers()
+            self.wfile.write(body)
+
+        do_GET = do_POST
+
+        def log_message(self, *arguments):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        yield server.server_address
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def voicevox_at(address):
+    return f'engine = "voicevox"\ncredit = "x"\nurl = "http://127.0.0.1:{address[1]}"'
 
 
 def make_project(footage, folder, voice_settings, director="offline"):
@@ -126,28 +161,33 @@ def test_voicevox_is_the_only_destination(footage, tmp_path):
     media.run(["-f", "lavfi", "-i", "sine=frequency=300:duration=1:sample_rate=24000", tmp_path / "tone.wav"])
     sound = (tmp_path / "tone.wav").read_bytes()
 
-    class Handler(BaseHTTPRequestHandler):
-        def do_POST(self):
-            self.rfile.read(int(self.headers.get("Content-Length") or 0))
-            self.send_response(200)
-            self.end_headers()
-            self.wfile.write(b'{"speedScale": 1.0}' if self.path.startswith("/audio_query") else sound)
+    def answer(path):
+        return 200, {}, b'{"speedScale": 1.0}' if path.startswith("/audio_query") else sound
 
-        def log_message(self, *arguments):
-            pass
-
-    server = HTTPServer(("127.0.0.1", 0), Handler)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    try:
-        address = ("127.0.0.1", server.server_port)
-        folder = make_project(footage, tmp_path,
-                              f'engine = "voicevox"\ncredit = "x"\nurl = "http://127.0.0.1:{server.server_port}"')
+    with voice_engine(answer) as address:
+        folder = make_project(footage, tmp_path, voicevox_at(address))
         with guarded("ffmpeg", address=address) as guard:
             assert cli.main(["make", str(folder), "--preview"]) == 0
         assert guard.connected == {address}
-    finally:
-        server.shutdown()
-        server.server_close()
+
+
+@pytest.mark.parametrize("status", [301, 302, 303, 307, 308])
+def test_a_redirect_of_the_voice_engine_is_not_followed(footage, tmp_path, status):
+    got = []
+    with voice_engine(lambda path: (got.append(path), (200, {}, b"{}"))[1]) as other, \
+            voice_engine(lambda path: (status, {"Location": f"http://127.0.0.1:{other[1]}{path}"}, b"")) as address:
+        settings = project.load(make_project(footage, tmp_path, voicevox_at(address)))
+        with guarded(address=address) as guard, pytest.raises(StepreelError, match="another address"):
+            voice.speak(settings, ["こんにちは"])
+    assert guard.connected == {address} and not got
+
+
+def test_doctor_asks_the_voice_engine_without_a_proxy(monkeypatch, capsys):
+    with voice_engine(lambda path: (200, {}, b'"0.0.0"')) as address:
+        monkeypatch.setattr(voice, "URL", f"http://127.0.0.1:{address[1]}")
+        with guarded(address=address):
+            cli.doctor()
+    assert 'VOICEVOX: "0.0.0"' in capsys.readouterr().out
 
 
 def test_only_ffmpeg_claude_and_powershell_are_started(footage, tmp_path, monkeypatch):

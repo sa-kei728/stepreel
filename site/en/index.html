@@ -222,7 +222,8 @@ engine = "silent"</code></pre>
 <p>WSL2 cannot always see VOICEVOX on Windows. Write these two lines into <code>.wslconfig</code> in your Windows user folder, run <code>wsl --shutdown</code>, and open Ubuntu again. This needs Windows 11.</p>
 <pre><code>[wsl2]
 networkingMode=mirrored</code></pre>
-<p>The command stops every Ubuntu that is running, so save your work first.</p></details>
+<p>The command stops every Ubuntu that is running, so save your work first.</p>
+<p>stepreel sends the narration only to the <code>url</code> in <code>[voice]</code>. It does not use a proxy or follow a redirect, so it must reach VOICEVOX directly.</p></details>
 <details><summary>The colors look pale</summary>
 <p>The footage is HDR. Switch HDR off the next time. For the footage you have, export it as SDR on your phone or in an editor first.</p></details>
 <details><summary>Rendering is slow</summary>
