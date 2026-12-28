@@ -254,6 +254,18 @@ blur = [[900, 120, 180, 420]]</code></pre>
 <p>2つの映像の音から、時刻を合わせられませんでした。同じ曲の映像かを確かめます。合っているときは、曲の最初の音などの同じ瞬間を両方で探し、「足元の時刻-画面の時刻」を <code>[player]</code> の <code>offset</code> に秒で書きます。</p></details>
 <details><summary>テンポが違う</summary>
 <p><code>project.toml</code> に <code>bpm = 150</code> のように書きます。途中でテンポの変わる曲では書きません。書くと、曲全体をそのテンポとして拍に合わせます。テンポは区間ごとに自動で調べ、<code>plan</code> の表示の <code>Beat:</code> の行に出ます。</p></details>
+<details><summary>スローが拍に合わない、または「nothing is moved to the beat」と出る</summary>
+<p>音だけでは、拍と、拍の間の音を見分けられない曲があります。テンポが最初から最後まで変わらない曲なら、1つの拍の時刻を <code>project.toml</code> に書くと、そこから曲全体の拍を決めます。</p>
+<p>画面の映像を <code>range</code> の中で再生し、手拍子を打つ所で矢印がステップゾーンに重なる瞬間を探します。その前後の静止画を作り、ぴったり重なる時刻を選びます。</p>
+<pre><code>stepreel frame projects/my-song/screen.mp4 1:23.45 beat.png</code></pre>
+<p>その時刻を、<code>range</code> と同じ形で、<code>[render]</code> などの見出しより上に書き、<code>stepreel plan</code> をもう一度動かします。</p>
+<pre><code>beat = "1:23.45"</code></pre>
+<p>書いた時刻は、すぐ近くの低い音に合わせて直します。画面と音は少しずれていることがあるので、時刻は1コマの単位で読んでください。速い曲では、0.04秒の読み違いで隣の音に合うことがあります。直した後の時刻は、<code>Beat:</code> の行に出ます。書き出した動画のスローが拍に合わなければ、別の拍で試してください。</p>
+<ul>
+<li>スローが初めから拍に合っている曲では、<code>beat</code> は要りません。</li>
+<li>テンポが半分や倍で出るときと、「does not seem to keep」と出るときは、<code>bpm = 150</code> のように、テンポも書きます。</li>
+<li>途中でテンポの変わる曲では、<code>beat</code> も <code>bpm</code> も書きません。</li>
+</ul></details>
 <details><summary>VOICEVOXが答えない(WSL2)</summary>
 <p>WindowsのVOICEVOXは、そのままではWSL2から見えないことがあります。Windowsのユーザーフォルダにある <code>.wslconfig</code> に次の2行を書き、<code>wsl --shutdown</code> の後でUbuntuを開き直します。Windows 11が必要です。</p>
 <pre><code>[wsl2]

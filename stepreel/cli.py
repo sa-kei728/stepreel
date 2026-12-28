@@ -104,19 +104,29 @@ def analyze(settings):
             print(f"Warning: the {name} footage is HDR. Its colors will look pale. Record in SDR, or convert it first.")
     result = analysis.analyze(settings)
     parts = result["tempos"]
+    placed = ""
+    if settings.beat is not None:
+        placed = (f" The beat of project.toml at {settings.beat:.2f} s was moved to "
+                  f"{analysis.nearest_beat(result, settings.beat):.2f} s.")
+        if not settings.bpm:
+            placed += " If the song has another tempo, such as half of this, write bpm in project.toml, too."
     if parts and result["one_grid"]:
         half = ", ".join(f"from {part['from']:.1f} to {part['to']:.1f} s"
                          for part in parts if part["bpm"] < result["bpm"])
         print(f"Beat: {result['bpm']:g} BPM. The bass drum plays at half of it {half}, "
-              "so replays there start and end on every other beat.")
+              "so replays there start and end on every other beat." + placed)
     elif parts:
         print("Beat: the tempo changes. " + ", ".join(
             f"{part['bpm']:g} BPM from {part['from']:.1f} to {part['to']:.1f} s" for part in parts)
             + ". Outside of these times, nothing is moved to the beat.")
     elif result["steady"]:
-        print(f"Beat: {result['bpm']:g} BPM")
+        print(f"Beat: {result['bpm']:g} BPM" + (placed and "." + placed))
+    elif settings.beat is not None and not settings.bpm and result["bpm"]:
+        print(f"Beat: the song does not seem to keep {result['bpm']:g} BPM, so nothing is moved to the beat. If its "
+              "tempo never changes, write bpm in project.toml, too. If it does change, leave beat out.")
     else:
-        print("Beat: no steady tempo found, so nothing is moved to the beat")
+        print("Beat: no steady tempo found, so nothing is moved to the beat. If the song keeps one tempo, "
+              "write the time of one of its beats in project.toml, such as beat = \"1:23.4\".")
     if settings.player:
         print(f"Player footage: {result['offset']:+.3f} s from the screen footage")
         if not result["player_covers_all"]:

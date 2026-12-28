@@ -14,6 +14,7 @@ artist = ""
 chart = "SP EXPERT 14"
 language = "ja"            # Language of the narration and the captions: "ja" or "en"
 # bpm = 150                # Set it when the estimate is wrong. Leave it out for songs that change tempo.
+# beat = "1:23.4"          # The time of one beat, as in [range]. Set it when the estimate is not on the beat.
 
 # The part of the screen footage to use, from the title of the song to the result.
 [range]
@@ -145,6 +146,7 @@ class Project:
     director: dict = field(default_factory=dict)
     render: dict = field(default_factory=dict)
     notes: str = ""
+    beat: float | None = None  # the time of one beat in the screen footage
 
     @property
     def work(self):
@@ -234,7 +236,7 @@ def load(folder):
         data = tomllib.loads(path.read_text(encoding="utf-8"))
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
         raise StepreelError(f"project.toml cannot be read: {error}") from None
-    _keys(data, {"title", "artist", "chart", "language", "bpm", "range", "screen", "player",
+    _keys(data, {"title", "artist", "chart", "language", "bpm", "beat", "range", "screen", "player",
                  "voice", "director", "render"}, "the top level")
     if not data.get("title"):
         raise StepreelError("project.toml: write the title of the song")
@@ -267,7 +269,16 @@ def load(folder):
         raise StepreelError(f"project.toml: the range must be 10 s or longer. The footage has {info.duration:.0f} s.")
     if end - start > 600:
         raise StepreelError("project.toml: the range is longer than 10 minutes. Choose one song.")
+    beat = data.get("beat")
+    if beat is not None:
+        try:
+            beat = seconds(beat)
+        except StepreelError as error:
+            raise StepreelError(f"project.toml: beat: {error}") from None
+        if not start <= beat <= end:
+            raise StepreelError(f"project.toml: beat is outside the range, which goes from {start:g} to {end:g} s. "
+                                "Write the time of a beat in the screen footage, between these two.")
     notes = folder / "notes.md"
     return Project(folder, data["title"], data.get("artist", ""), data.get("chart", ""), language,
                    data.get("bpm"), start, end, screen, player, voice, director, render,
-                   notes.read_text(encoding="utf-8") if notes.is_file() else "")
+                   notes.read_text(encoding="utf-8") if notes.is_file() else "", beat)
