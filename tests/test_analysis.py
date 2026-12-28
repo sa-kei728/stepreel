@@ -479,3 +479,25 @@ def test_wrong_part_of_a_song_with_a_busy_bass_is_not_used(settings, monkeypatch
     found = analyzed(settings, monkeypatch, sound)
     assert not found["steady"]
     assert moves(found, beats)[1] <= 0.01
+
+
+def moved_wrong(found, beats):
+    """Return which part of the times moves off the beats."""
+    return moves(found, np.array(beats))[1]
+
+
+@pytest.mark.parametrize("bass", [0.6, 0.8, 1.5])
+@pytest.mark.parametrize("bpm", [145, 160, 185])
+def test_raised_tempo_does_not_move_to_a_bass_as_loud_as_the_drum(settings, monkeypatch, bpm, bass):
+    sound, beats = backbeat_song([(bpm, 28)], bass)
+    found = analyzed(settings, monkeypatch, sound)
+    assert not found["steady"] and not found["tempos"]
+    assert moved_wrong(found, beats) == 0
+
+
+@pytest.mark.parametrize("bass", [0.3, 0.6])
+@pytest.mark.parametrize("tempos", [(100, 160), (120, 160), (160, 100), (160, 140), (175, 100), (175, 120)])
+def test_change_from_or_to_a_raised_tempo_does_not_move_off_the_beat(settings, monkeypatch, tempos, bass):
+    sound, beats = backbeat_song([(bpm, 20) for bpm in tempos], bass)
+    found = analyzed(settings, monkeypatch, sound)
+    assert moved_wrong(found, beats) == 0
