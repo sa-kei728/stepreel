@@ -23,7 +23,7 @@ Agents read [AGENTS.md](../AGENTS.md) every time, so a rule that they must follo
 The Agent Dispatcher is a program that starts an agent for each issue that the user approved with the label `agent:ready`. When another session works on the same issue, the work is done twice, and one of the two results is thrown away. A project without this label needs nothing from this section.
 
 - Look at the labels before you start on an issue. Leave it alone when it has the label, also while its pull request waits for a review. The branch of that pull request is `agent/issue-<number>`.
-- You may comment and review, and merge when the user agreed. Do not commit to the branch, and do not open a second pull request for the issue.
+- You may comment and review, and merge when the user agreed. Do not commit to the branch, and do not open a second pull request for the issue. You may only bring `main` into the branch, right before the merge and when no rework is to follow: the push of a rework fails when the branch has moved on GitHub.
 - When the pull request needs a correction, write it as a review comment, and ask the user whether to approve the rework. The Dispatcher starts it when the label is taken off and put on again.
 - Take the issue over only when the user asks for it. Remove the label first, so that the Dispatcher stops.
 - The agent that the Dispatcher started for an issue works on that issue as usual.
@@ -55,6 +55,8 @@ The rulesets in the table of [settings](#8-settings-on-github) make GitHub enfor
 - Never switch off or loosen a ruleset, and never add an exemption, to get a change merged. Repair what fails instead.
 - An agent changes a ruleset only when the user agreed to it in the conversation. Correct the table at the same time.
 - Where the plan has no rulesets, such as for a private repository on the free plan, write that next to the table.
+- The checks run on pull requests, and again on `main` after each merge. That second run finds two changes that pass alone and fail together, so look at its result after a merge. If it is ever left out to save time, a branch must contain the newest `main` before it is merged. Let the ruleset require it, or look before each merge: `gh api "repos/{owner}/{repo}/compare/main...<branch>" --jq .behind_by` must print `0`. If it does not, run `gh pr update-branch <number>`, and wait for the checks.
+- When a slow check cannot find anything in a change, leave out the steps of the job, and let the job pass. Do not leave out the whole workflow with a path filter: GitHub then waits for the required check forever. List the files that the check may ignore, and not the ones that it needs, so that a forgotten file runs the check. The tests here also read `README.md`, `README.ja.md`, `docs/requirements.md`, and the guide in `site/`, so a change of documents is not such a case by itself.
 
 Compare the rulesets with the table after each change, and in the [monthly inspection](#7-monthly-inspection):
 
@@ -134,10 +136,10 @@ When the same mistake happens twice, first look for a test or a setting that pre
 
 Other projects bring their rules to the template too. An agent looks for them when it starts work, and before each new task.
 
-Taken in up to this commit of the template: `f846b4f2c0bff4198d2c320838a147fbbfecd71bc0689152b60d6859423d56fb`
+Taken in up to this commit of the template: `a036a93cd5883e8beb4044db18357c22338c9535f5056998e7b1bfb925e7fffa`
 
 ```sh
-gh api repos/sa-kei728/AgentDevelopment/compare/f846b4f2c0bff4198d2c320838a147fbbfecd71bc0689152b60d6859423d56fb...main --jq '.commits[].commit.message, .files[].filename'
+gh api repos/sa-kei728/AgentDevelopment/compare/a036a93cd5883e8beb4044db18357c22338c9535f5056998e7b1bfb925e7fffa...main --jq '.commits[].commit.message, .files[].filename'
 ```
 
 - Take only what is merged into `main` of the template. An open pull request is not a rule yet.
