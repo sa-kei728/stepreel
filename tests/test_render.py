@@ -208,7 +208,7 @@ def test_corners_make_the_screen_straight(tmp_path):
     for (x, y), color in zip(corners, colors, strict=True):
         draw.ellipse((x - 25, y - 25, x + 25, y + 25), fill=color)
     image.save(tmp_path / "angle.png")
-    filters = project.View(tmp_path / "angle.png", corners=corners).filters()
+    filters = project.View(tmp_path / "angle.png", corners=corners).filters(0.0)
     media.run(["-i", tmp_path / "angle.png", "-vf", ",".join(filters), "-y", tmp_path / "straight.png"])
     result = Image.open(tmp_path / "straight.png").convert("RGB")
     for point, color in zip(((4, 4), (635, 4), (4, 355), (635, 355)), colors, strict=True):
