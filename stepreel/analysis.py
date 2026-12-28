@@ -120,7 +120,8 @@ def delay(reference, other):
 def motion(view, start, duration):
     """Return how much the picture moves in each second, from 0 to 1."""
     size = (96, max(16, 2 * round(96 / view.aspect / 2)))
-    frames = media.gray_frames(view.file, start, duration, view.filters(), size, MOTION_FPS).astype(np.int16)
+    filters = view.filters(max(0.0, start))
+    frames = media.gray_frames(view.file, start, duration, filters, size, MOTION_FPS).astype(np.int16)
     if len(frames) < 2:
         return []
     change = np.abs(np.diff(frames, axis=0)).mean(axis=(1, 2))

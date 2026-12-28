@@ -92,7 +92,7 @@ def _sheet(project, view, offset, times, path):
         first = times[missing] + offset
         begin = max(0.0, first - 0.5)
         # Take the first picture at or after each time, so that a panel shows what its label says.
-        filters = ",".join([f"select=gte(t\\,{first - begin:.6f}+selected_n*{interval:.6f})", *view.filters(),
+        filters = ",".join([f"select=gte(t\\,{first - begin:.6f}+selected_n*{interval:.6f})", *view.filters(begin),
                             f"scale={width}:{height}", "format=rgb24"])
         length = times[-1] + offset - begin + 0.5
         data = media.run(["-ss", f"{begin:.6f}", "-t", f"{length:.3f}", "-i", view.file, "-an",

@@ -143,7 +143,7 @@ def test_filters_leave_every_pixel_outside_as_it_was(patterned, tmp_path):
         values = np.frombuffer(data, np.uint8).astype(int)
         return values[:640 * 360].reshape(360, 640), values[640 * 360:].reshape(2, 180, 320)
 
-    (light, color), (new_light, new_color) = planes([]), planes(settings.screen.filters())
+    (light, color), (new_light, new_color) = planes([]), planes(settings.screen.filters(0.0))
     outside, outside_color = np.ones(light.shape, bool), np.ones(color.shape, bool)
     for x, y, width, height in SCREEN:
         outside[y:y + height, x:x + width] = False
@@ -152,16 +152,95 @@ def test_filters_leave_every_pixel_outside_as_it_was(patterned, tmp_path):
     assert np.array_equal(color[outside_color], new_color[outside_color])
 
 
+def _hidden_frames(path, place, reference):
+    """For each frame of a file, whether the pattern at the place cannot be made out."""
+    left, top, right, bottom = (round(value) for value in place)
+    width, height = right - left - 6, bottom - top - 6
+    data = media.run(["-i", path, "-an", "-vf", f"crop={width}:{height}:{left + 3}:{top + 3}:exact=1,format=gray",
+                      "-f", "rawvideo", "-"])
+    frames = np.frombuffer(data, np.uint8).reshape(-1, height * width).astype(float)
+    contrast = np.percentile(frames, 98, axis=1) - np.percentile(frames, 2, axis=1)
+    hidden = contrast <= reference / 10
+    assert (hidden | (contrast > reference / 2)).all()  # Nothing in between.
+    return hidden
+
+
+@pytest.mark.parametrize("limits, first, last", [
+    ('start = "0:04.5", end = "0:04.8"', 4.5, 4.8), ("start = 4.5", 4.5, 12), ("end = 4.5", 0, 4.5)])
+@pytest.mark.parametrize("begin", [0.0, 4.0, 4.6])
+def test_time_limits_hold_for_exactly_their_frames(patterned, tmp_path, limits, first, last, begin):
+    """Also when ffmpeg starts to read in the middle of the file."""
+    x, y, width, height = SCREEN[0]
+    settings = _project(patterned, tmp_path / "timed", f"blur = [{{ area = {list(SCREEN[0])}, {limits} }}]")
+    target = tmp_path / "part.mkv"
+    media.run(["-ss", begin, "-i", settings.screen.file, "-an", "-vf", ",".join(settings.screen.filters(begin)),
+               "-c:v", "ffv1", target])
+    hidden = _hidden_frames(target, (x, y, x + width, y + height), 250)
+    times = np.arange(round(begin * 30), 360) / 30
+    assert np.array_equal(hidden, (times > first - 0.001) & (times < last + 0.001))
+
+
+def test_time_limits_follow_the_footage_in_the_video(patterned, tmp_path):
+    """In slow motion, and for a player file whose times are half a second later."""
+    plain = _project(patterned, tmp_path / "plain")
+    timed = _project(patterned, tmp_path / "timed",
+                     f"blur = [{{ area = {list(SCREEN[0])}, start = 4.4, end = 4.7 }}, {list(SCREEN[1])}]",
+                     f"blur = [{{ area = {list(PLAYER[0])}, start = 4.9, end = 5.2 }}]")
+    for settings in (plain, timed):
+        settings.work.mkdir()
+        render.render(settings, PLAN, {"offset": 0.5}, preview=True, report=lambda text: None)
+    before = media.frame(plain.out / "preview.mp4", 1.5)
+    # The replay shows the seconds 4 to 5 at half speed, from 1.0 to 3.0 s of the video.
+    seen = {"timed": (1.8, 2.4), "always": (0.0, 4.0)}
+    for (view, box), areas, spans in zip(_boxes(timed), (SCREEN, PLAYER[:1]), (("timed", "always"), ("timed",)),
+                                         strict=True):
+        for area, span in zip(areas, spans, strict=True):
+            place = _place(area, view, [value / 2 for value in box])
+            hidden = _hidden_frames(timed.out / "preview.mp4", place, _difference(before, place))
+            times = np.arange(len(hidden)) / 30
+            first, last = seen[span]
+            near = 0.1  # The video has more frames than the slow footage, so a border can be one of its frames away.
+            assert len(hidden) == 120
+            assert hidden[(times > first + near) & (times < last - near)].all()
+            assert not hidden[(times < first - near) | (times > last + near)].any()
+
+
+def test_time_limits_hold_in_the_pictures_for_the_ai(patterned, tmp_path):
+    analysis = {"offset": 0.5}
+    plain = _project(patterned, tmp_path / "plain")
+    timed = _project(patterned, tmp_path / "timed",
+                     f"blur = [{{ area = {list(SCREEN[0])}, start = 4.4, end = 7.2 }}]",
+                     f"blur = [{{ area = {list(PLAYER[0])}, start = 4.9, end = 7.7 }}]")
+    # The panels of the whole range are at 1, 3, 5 ... s, and those of the feet at 2, 6, 10 s of the screen footage.
+    # The panels of the replay cover the seconds 4 to 5 evenly.
+    close = [4 + (number + 0.5) / director.CLOSE for number in range(director.CLOSE)]
+    wide = {"screen": [1, 3, 5, 7, 9, 11], "player": [2, 6, 10]}
+    for make, times in ((lambda settings: director.sheets(settings, analysis), wide),
+                        (lambda settings: director.closer(settings, analysis, PLAN),
+                         {"screen": close, "player": close})):
+        for before, after in zip(make(plain), make(timed), strict=True):
+            name = "screen" if "screen" in before.name else "player"
+            view, area = (timed.screen, SCREEN[0]) if name == "screen" else (timed.player, PLAYER[0])
+            columns, width = (3, 480) if name == "screen" else (6, 240)
+            height = 2 * round(width / view.aspect / 2)
+            for number, time in enumerate(times[name]):
+                place = _place(area, view, (number % columns * width, number // columns * height, width, height))
+                with Image.open(before) as first, Image.open(after) as second:
+                    reference = _difference(first, place)
+                    assert reference > 100
+                    assert (_difference(second, place) <= reference / 10) == (4.4 <= time <= 7.2)
+
+
 def test_nothing_changes_without_blur(patterned, tmp_path):
     settings = _project(patterned, tmp_path / "plain", "crop = [40, 20, 560, 320]")
-    assert settings.screen.filters() == ["crop=560:320:40:20"]
-    assert settings.player.filters() == []
+    assert settings.screen.filters(0.0) == ["crop=560:320:40:20"]
+    assert settings.player.filters(0.0) == []
 
 
 @pytest.mark.parametrize("areas", [((0, 0, 640, 360),), ((639, 359, 1, 1),), ((0, 0, 640, 2),)])
 def test_any_area_inside_the_picture_can_be_blurred(patterned, tmp_path, areas):
     settings = _project(patterned, tmp_path / "edge", _blur(areas))
-    filters = ",".join(settings.screen.filters())
+    filters = ",".join(settings.screen.filters(0.0))
     media.run(["-i", settings.screen.file, "-vf", filters, "-frames:v", 1, "-y", tmp_path / "one.png"])
     assert Image.open(tmp_path / "one.png").size == (640, 360)
 
@@ -177,6 +256,15 @@ def test_any_area_inside_the_picture_can_be_blurred(patterned, tmp_path, areas):
     ("[0, 0, 10, 10]", "four whole numbers"),
     ('[["0", 0, 10, 10]]', "four whole numbers"),
     ("5", "list of areas"),
+    ("[{ start = 1 }]", "area 1 in blur .* four whole numbers"),
+    ("[{ area = [0, 0, 10], start = 1 }]", "four whole numbers"),
+    ("[[0, 0, 10, 10], { area = [0, 0, 10, 10], start = 5, end = 5 }]", "area 2 in blur .* end after its start"),
+    ('[{ area = [0, 0, 10, 10], start = "0:05", end = "0:04" }]', "end after its start"),
+    ('[{ area = [0, 0, 10, 10], start = "nan" }]', "end after its start"),
+    ('[{ area = [0, 0, 10, 10], end = "soon" }]', 'area 1 in blur .*"soon" is not a time'),
+    ("[{ area = [0, 0, 10, 10], start = -1 }]", "area 1 in blur .*negative"),
+    ("[{ area = [0, 0, 10, 10], start = 12.5 }]", "starts after the end of the file, which has 12 s"),
+    ("[{ area = [0, 0, 10, 10], begin = 1 }]", "unknown entry: begin"),
 ])
 def test_wrong_blur_areas_are_explained(patterned, tmp_path, value, message):
     with pytest.raises(StepreelError, match=message):

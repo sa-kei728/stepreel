@@ -226,6 +226,14 @@ blur = [[40, 20, 300, 60], [1500, 0, 420, 200]]
 file = "player.mp4"
 blur = [[900, 120, 180, 420]]</code></pre>
 <p>These areas are blurred in the still pictures for the AI and in the video. An area does not move, so make it large enough for a person who walks or a camera that shakes, and watch the whole video to check. When one file holds the screen and the feet, and both show the same place, write it under both. <code>grid.png</code> is not blurred, so do not publish it.</p>
+<h3>Change the areas with the screen</h3>
+<p>The name of the player is in a different place on the screen with the song title, during play, and on the result screen. If you blur all of them from beginning to end, they can cover the arrows. Give an area a <code>start</code> and an <code>end</code>, and it is blurred only between them.</p>
+<pre><code>blur = [
+  [40, 20, 300, 60],
+  { area = [1160, 640, 140, 40], start = "0:06", end = "1:50" },
+  { area = [1000, 90, 140, 40], start = "1:49" },
+]</code></pre>
+<p>Write the times as in <code>range</code>. They are times of the footage that the area belongs to, so an area under <code>[player]</code> uses times of the player footage. In slow motion, the blur still follows the original footage. Without <code>start</code>, an area is blurred from the beginning, and without <code>end</code>, to the end. A name can already show while the screen changes, so start a little early and end a little late. The screen where you choose a song can list the names of other players, so start <code>range</code> after it.</p>
 </section>
 
 <section id="trouble">

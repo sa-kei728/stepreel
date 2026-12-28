@@ -1,5 +1,6 @@
 """Reads and checks project.toml."""
 
+import math
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -24,6 +25,7 @@ file = "screen.mp4"
 # crop = [0, 0, 1408, 792]                               # x, y, width, height, when the file holds more than the screen
 # corners = [[210, 90], [1700, 130], [180, 960], [1730, 940]]  # top left, top right, bottom left, bottom right
 # blur = [[40, 20, 300, 60], [1500, 0, 420, 200]]        # x, y, width, height of names and people to hide
+# An area of blur can also be { area = [40, 20, 300, 60], start = "1:50", end = "2:00" }, with times of this file.
 
 # The feet or the whole player. Remove this part if you have no such footage.
 [player]
@@ -50,6 +52,7 @@ encoder = "libx264"        # or "h264_nvenc" on an NVIDIA GPU
 
 BLOCKS = 8  # at most this many blocks along the longer side of a blurred area
 BLOCK = 16  # pixels, the smallest size of a block
+ROUNDING = 0.001  # seconds; files store the times of their pictures rounded, some to a millisecond
 
 NOTES = """\
 <!-- Write what you want to say, in any order. The narration may only claim what is here or what the footage shows. -->
@@ -60,18 +63,32 @@ NOTES = """\
 """
 
 
-def _hide(area, label):
+@dataclass(frozen=True)
+class Area:
+    box: tuple
+    start: float = 0.0  # seconds of the file that the area is in
+    end: float = math.inf
+
+
+def _hide(area, begin, label):
     """Filters that replace an area by the means of a few large blocks, with soft borders between them.
 
-    Nothing smaller than a block is left, and it cannot be calculated back.
+    Nothing smaller than a block is left, and it cannot be calculated back. The first picture that reaches the
+    filters is at the time `begin` of the file.
     """
-    x, y, width, height = area
+    x, y, width, height = area.box
     block = max(BLOCK, max(width, height) / BLOCKS)
     across, down = (max(1, int(side / block)) for side in (width, height))
+    limits = []
+    if area.start > 0:
+        limits.append(f"gte(t,{area.start - begin - ROUNDING:.6f})")
+    if area.end < math.inf:
+        limits.append(f"lte(t,{area.end - begin + ROUNDING:.6f})")
+    enable = f":enable='{'*'.join(limits)}'" if limits else ""
     return (f"split[{label}-all][{label}-cut];"
             f"[{label}-cut]crop={width}:{height}:{x}:{y}:exact=1,"
             f"scale={across}:{down}:flags=area,scale={width}:{height}:flags=bilinear[{label}-soft];"
-            f"[{label}-all][{label}-soft]overlay={x}:{y}:format=yuv444")
+            f"[{label}-all][{label}-soft]overlay={x}:{y}:format=yuv444{enable}")
 
 
 @dataclass(frozen=True)
@@ -91,13 +108,14 @@ class View:
         info = media.probe(self.file)
         return info.width / info.height
 
-    def filters(self, label="blur"):
+    def filters(self, begin, label="blur"):
         """The ffmpeg filters that hide the blurred areas and leave only this view in the picture.
 
-        Two views in one filter graph need different labels.
+        `begin` is the time of the file from which ffmpeg reads it (-ss). Without it, the areas that have
+        a start or an end would be hidden at the wrong time. Two views in one filter graph need different labels.
         """
         # The areas are in pixels of the file, so they are hidden before anything moves the pixels.
-        hidden = [_hide(area, f"{label}-{number}") for number, area in enumerate(self.blur)]
+        hidden = [_hide(area, begin, f"{label}-{number}") for number, area in enumerate(self.blur)]
         if hidden:
             # With colour at full resolution, an area can start and end at any pixel. This way there and back
             # leaves every pixel outside of the areas as it was.
@@ -157,11 +175,24 @@ def _keys(table, allowed, where):
 
 
 def _areas(value, info, where):
-    """Check the areas to blur, and return them as tuples."""
+    """Check the areas to blur. Each one is a list of four numbers, or a table that also has a start or an end."""
     if not isinstance(value, list):
         raise StepreelError(f"project.toml: blur of {where} is a list of areas, such as [[0, 0, 200, 50]]")
+    areas = []
     for number, area in enumerate(value, 1):
         name = f"project.toml: area {number} in blur of {where}"
+        start, end = 0.0, math.inf
+        if isinstance(area, dict):
+            _keys(area, {"area", "start", "end"}, f"area {number} in blur of {where}")
+            try:
+                start, end = seconds(area.get("start", start)), seconds(area.get("end", end))
+            except StepreelError as error:
+                raise StepreelError(f"{name}: {error}") from None
+            if not start < end:
+                raise StepreelError(f"{name} needs an end after its start")
+            if start >= info.duration:
+                raise StepreelError(f"{name} starts after the end of the file, which has {info.duration:.0f} s")
+            area = area.get("area")
         if not isinstance(area, list) or len(area) != 4 or any(type(part) is not int for part in area):
             raise StepreelError(f"{name} needs four whole numbers: x, y, width, height")
         x, y, width, height = area
@@ -169,7 +200,8 @@ def _areas(value, info, where):
             raise StepreelError(f"{name} needs a width and a height above 0")
         if x < 0 or y < 0 or x + width > info.width or y + height > info.height:
             raise StepreelError(f"{name} goes outside the picture of {info.width}x{info.height}")
-    return tuple(tuple(area) for area in value)
+        areas.append(Area(tuple(area), start, end))
+    return tuple(areas)
 
 
 def _view(folder, table, where):
