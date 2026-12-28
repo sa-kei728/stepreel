@@ -7,7 +7,6 @@ import json
 import shutil
 import sys
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from stepreel import analysis, cli, demo, media, plan, project, render
@@ -37,11 +36,11 @@ def sample(footage, length, language, target):
 
 def build(target):
     shutil.copytree(SITE, target, dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.json"))
-    with tempfile.TemporaryDirectory() as name, ThreadPoolExecutor(2) as pool:
+    with tempfile.TemporaryDirectory() as name:
         footage = Path(name)
         length = demo.make(footage)
-        for job in [pool.submit(sample, footage, length, language, target / language) for language in ("ja", "en")]:
-            job.result()
+        for language in ("ja", "en"):  # in turn: both at once needed almost 7 GB of memory
+            sample(footage, length, language, target / language)
 
 
 if __name__ == "__main__":
