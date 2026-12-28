@@ -12,6 +12,7 @@ import numpy as np
 from stepreel import StepreelError, media, panels, timeline, voice
 
 LOUDNESS = -14.0
+LONGEST_DESCRIPTION = 5000  # bytes in UTF-8; the limit of YouTube
 COLORS = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
 
 
@@ -59,6 +60,8 @@ def _clip(project, plan, analysis, clip, number, target, fps, factor):
         last = f"v{count}"
         count += 1
 
+    # The options in COLORS alone do not reach the file: the pictures of the filters say "unknown", and that wins.
+    graph.append(f"[{last}]setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv[colored]")
     script = f"{prefix}-graph.txt"
     with open(script, "w", encoding="utf-8") as file:
         file.write(";\n".join(graph))
@@ -72,7 +75,7 @@ def _clip(project, plan, analysis, clip, number, target, fps, factor):
     else:
         raise StepreelError(f'project.toml: the encoder is "libx264" or "h264_nvenc", not "{encoder}"')
     # Without B-frames, the clips can be joined without a new encoding and without a shift in time.
-    media.run([*inputs, "-/filter_complex", script, "-map", f"[{last}]", "-frames:v", clip.frames, "-r", fps,
+    media.run([*inputs, "-/filter_complex", script, "-map", "[colored]", "-frames:v", clip.frames, "-r", fps,
                *quality, "-bf", 0, "-g", fps * 2, "-pix_fmt", "yuv420p", *COLORS, "-y", target])
 
 
@@ -143,7 +146,13 @@ def description(project, plan, clips):
         parts.append(project.voice["credit"])
     parts.append("ゲームと楽曲の権利は、それぞれの権利者にあります。非公式の動画です。" if ja
                  else "The game and the music belong to their owners. This video is not official.")
-    return "\n\n".join(parts) + "\n"
+    text = "\n\n".join(parts) + "\n"
+    text = text.replace("<", "＜").replace(">", "＞")  # YouTube refuses the narrow ones.
+    size = len(text.encode())
+    if size > LONGEST_DESCRIPTION:
+        raise StepreelError(f"The text for the description has {size} bytes, and YouTube takes {LONGEST_DESCRIPTION}. "
+                            "Shorten summary or the headings in plan.json.")
+    return text
 
 
 def render(project, plan, analysis, preview=False, report=print):
@@ -152,6 +161,7 @@ def render(project, plan, analysis, preview=False, report=print):
     texts = [line["text"] for segment in plan["segments"] for line in segment["narration"]]
     report(f"Reading {len(texts)} narrations with the engine {project.voice['engine']}")
     clips = timeline.build(plan, voice.speak(project, texts), fps)
+    about = description(project, plan, clips)  # Before the slow part, because it may be too long.
     total = clips[-1].begin + clips[-1].duration
     project.out.mkdir(parents=True, exist_ok=True)
     name = "preview" if preview else "video"
@@ -177,5 +187,5 @@ def render(project, plan, analysis, preview=False, report=print):
     unfinished.replace(target)  # So a stop in the middle never leaves a broken video.
     if not preview:
         (project.out / "captions.srt").write_text(subtitles(clips), encoding="utf-8")
-        (project.out / "description.txt").write_text(description(project, plan, clips), encoding="utf-8")
+        (project.out / "description.txt").write_text(about, encoding="utf-8")
     return target

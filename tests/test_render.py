@@ -1,5 +1,6 @@
 import re
 import subprocess
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -66,6 +67,14 @@ def streams(path):
 def test_video_has_the_right_form(video):
     text = streams(video)
     assert "1920x1080" in text and "60 fps" in text and "48000 Hz, stereo" in text
+
+
+def test_video_has_the_form_that_youtube_recommends(video):
+    text = streams(video)
+    assert re.search(r"Video: h264 \(High\).*yuv420p\(tv, bt709, progressive\)", text)
+    assert re.search(r"Audio: aac \(LC\).*48000 Hz, stereo", text)
+    data = video.read_bytes()
+    assert data[4:8] == b"ftyp" and data.index(b"moov") < data.index(b"mdat")
 
 
 def test_every_picture_is_there(video, plan, settings):
@@ -146,6 +155,16 @@ def test_description_names_the_ai_and_the_voice(settings, plan, monkeypatch):
     clips = [timeline.Clip({"heading": "x"}, 60, 60)]
     text = render.description(settings, plan, clips)
     assert "生成AI" in text and "合成音声" in text and "VOICEVOX:ずんだもん" in text
+
+
+def test_description_fits_youtube(settings, plan):
+    clips = [timeline.Clip({"heading": "x"}, 60, 60)]
+    settings = replace(settings, title="<Demo> Song")
+    text = render.description(settings, {**plan, "video_title": "<Demo> Song", "summary": "<3"}, clips)
+    assert "＜Demo＞ Song" in text and "＜3" in text and not set("<>") & set(text)
+    # 1,700 characters are fewer than 5,000, but not their bytes.
+    with pytest.raises(StepreelError, match="YouTube takes 5000"):
+        render.render(settings, {**plan, "summary": "あ" * 1700}, {}, report=lambda text: None)
 
 
 def test_chapters_need_three_of_ten_seconds():

@@ -1,5 +1,7 @@
 """Areas of the footage that are blurred, so that people and names can be hidden."""
 
+import subprocess
+
 import numpy as np
 import pytest
 from PIL import Image
@@ -107,6 +109,9 @@ def test_blurred_areas_cannot_be_made_out_in_the_video(patterned, tmp_path, cut)
                 outside[int(top) - 4:int(bottom) + 5, int(left) - 4:int(right) + 5] = False
         change = np.abs(np.asarray(after, int) - np.asarray(before, int))[outside]
         assert change.mean() < 1.5 and np.percentile(change, 99.9) < 20
+    # The filters of the blur change the colour format on the way. The video still says what REQ-044 asks for.
+    shown = subprocess.run([media.ffmpeg(), "-hide_banner", "-i", str(hidden.out / "video.mp4")], capture_output=True)
+    assert b"yuv420p(tv, bt709, progressive)" in shown.stderr
 
 
 def test_blurred_areas_cannot_be_made_out_in_the_pictures_for_the_ai(patterned, tmp_path):

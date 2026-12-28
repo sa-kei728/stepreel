@@ -195,14 +195,25 @@ engine = "silent"</code></pre>
 
 <section id="publish">
 <h2>Check before you publish</h2>
-<p>stepreel publishes nothing. Before you do, check these points yourself.</p>
+<p>stepreel makes its videos for YouTube, but it never uploads one. Before you publish, check these points yourself.</p>
 <ul>
-<li><strong>Rights to the game and the music.</strong> Some home games have guidelines for videos. For filmed footage of the DDR arcade game, we found none as of December 2026. Look for the newest statement of the owners, and take a video down when they ask you to. For some songs, the rights checks of a video site limit income or visibility.</li>
+<li><strong>Rights to the game and the music.</strong> Some home games have guidelines for videos. For filmed footage of the DDR arcade game, we found none as of December 2026. Look for the newest statement of the owners, and take a video down when they ask you to. For some songs, the rights checks of YouTube limit income or visibility.</li>
 <li><strong>People and names.</strong> Watch the whole video for other customers, staff, player names on the screen, and comments from a stream.</li>
 <li><strong>Rules of the arcade.</strong> Some allow filming but not publishing.</li>
-<li><strong>Use of AI and a synthetic voice.</strong> The text for the description says so by itself. Please leave it in. When the video site asks about it, follow its rules.</li>
+<li><strong>Use of AI and a synthetic voice.</strong> The text for the description says so by itself. Please leave it in.</li>
 <li><strong>Whether the commentary is right.</strong> Compare scores, difficulty, and footwork with the footage.</li>
 </ul>
+<h3>Upload to YouTube</h3>
+<ol>
+<li><strong>Video.</strong> Choose <code>out/video.mp4</code> in <a href="https://studio.youtube.com/">YouTube Studio</a>. Set the visibility to private at first.</li>
+<li><strong>Title and description.</strong> Paste the first line of <code>out/description.txt</code> as the title, and the rest as the description. stepreel keeps to the length and the characters that YouTube allows.</li>
+<li><strong>Subtitles.</strong> Add <code>out/captions.srt</code> as subtitles with timing.</li>
+<li><strong>Thumbnail.</strong> stepreel does not make one. Prepare a 16:9 picture on which the name of the song can be read.</li>
+<li><strong>Made for kids or not.</strong> YouTube requires an answer.</li>
+<li><strong>AI use.</strong> YouTube asks you to disclose content that looks realistic and was made or changed with AI. Help with a script, a title, or captions is among its examples that need no disclosure. It does not clearly say what applies to a synthetic narrator. Read <a href="https://support.google.com/youtube/answer/14328491?hl=en">its explanation</a> and decide.</li>
+<li><strong>Publish.</strong> Look at the result of the rights checks, watch the whole video once more, and then make it public.</li>
+</ol>
+<p>If you want to earn money, note that <a href="https://support.google.com/youtube/answer/1311392?hl=en">mass-produced, repetitive videos are not eligible</a>. Do not use the draft of the AI as it is. Add your own notes and thoughts.</p>
 <p>The AI receives still pictures of your footage, the facts about the song, and your notes. It does not receive the video or the sound. Blur what it should not see with <code>blur</code>, or cut it out with <code>crop</code>. Your notes are sent as they are.</p>
 <h3>Blur people and names</h3>
 <p>Write what you want to hide into <code>project.toml</code> under <code>[screen]</code> or <code>[player]</code> as <code>blur = [[left, top, width, height], ...]</code>. The numbers are pixels of the original footage. Read them from the picture with a grid that this command makes.</p>

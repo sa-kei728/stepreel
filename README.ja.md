@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-> DanceDanceRevolutionなどのダンスゲームを撮った映像から、1曲の解説動画を自動で作るツールです。
+> DanceDanceRevolutionなどのダンスゲームを撮った映像から、YouTubeで公開する1曲の解説動画を自動で作るツールです。
 
 **使い方と編集の考え方: <https://sa-kei728.github.io/stepreel/ja/>**。撮り方、編集の仕組み、公開の前に確かめることを説明しています。
 
