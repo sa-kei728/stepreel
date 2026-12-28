@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-> Turns footage of a dance rhythm game, such as DanceDanceRevolution, into a narrated commentary video about one song, made for YouTube.
+> Turns footage of a dance rhythm game, such as DanceDanceRevolution, into a video for YouTube that shows one song from beginning to end, with casual impressions and small talk.
 
 **Guide: <https://sa-kei728.github.io/stepreel/en/>**. It explains how to film, how the edit works, and what to check before you publish.
 
@@ -11,10 +11,10 @@
 You give it the footage of the game screen, optionally the footage of your feet, and a few notes. Claude Code looks at still pictures of the footage and writes an edit plan. You correct the plan, and the tool makes the video.
 
 - The songs in a long recording are found by their beat.
-- The song is never cut. Explanations in slow motion come after it.
+- The song is never cut. There is no slow motion by default, and a setting adds it after the song.
 - Captions and texts never cover the arrows or the judgement.
-- Two cameras are matched by their sound. Borders of replays are moved to the beat.
-- A synthetic voice reads the narration, and the game gets quieter meanwhile.
+- Two cameras are matched by their sound.
+- A synthetic voice reads short impressions and small talk, and the game gets quieter meanwhile.
 - Every sentence says what it is based on, so that you can check it.
 - The tool publishes nothing. It writes the video, the captions, and a text for the description.
 

@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>stepreel: ダンスゲームの映像から解説動画を作る</title>
-<meta name="description" content="DanceDanceRevolutionなどのプレー映像から、1曲の解説動画を作るツールの使い方と、音楽ゲームに合った編集の考え方。">
+<title>stepreel: ダンスゲームの映像から動画を作る</title>
+<meta name="description" content="DanceDanceRevolutionなどのプレー映像から、雑談を添えた1曲の動画を作るツールの使い方と、音楽ゲームに合った編集の考え方。">
 <link rel="stylesheet" href="../style.css">
 </head>
 <body>
 <header class="top"><div><strong>stepreel</strong><a href="../en/" lang="en" hreflang="en">English</a><a href="https://github.com/sa-kei728/stepreel">GitHub</a></div></header>
 <main>
 <div class="intro">
-<h1>踏んだ1曲を、<wbr>最後まで<wbr>見られる<wbr>解説動画に</h1>
-<p class="lead">stepreelは、DanceDanceRevolutionなどのダンスゲームを撮った映像から、1曲の解説動画を作る無料のツールです。編集案はAIが書き、あなたが直し、書き出しは自動で行います。</p>
+<h1>踏んだ1曲を、<wbr>最後まで<wbr>見られる<wbr>動画に</h1>
+<p class="lead">stepreelは、DanceDanceRevolutionなどのダンスゲームを撮った映像から、1曲を通しで見せ、気軽な感想や雑談を添える動画を作る無料のツールです。編集案はAIが書き、あなたが直し、書き出しは自動で行います。</p>
 <nav aria-label="目次"><ol>
 <li><a href="#result">できあがる動画</a></li>
 <li><a href="#editing">音楽ゲームの編集で守ること</a></li>
@@ -28,19 +28,20 @@
 
 <section id="result">
 <h2>できあがる動画</h2>
-<p>横長の1920×1080、毎秒60コマの動画です。長さは、曲の長さに30秒から1分ほどを足したものになります。</p>
+<p>横長の1920×1080、毎秒60コマの動画です。長さは、曲の長さに、10秒から30秒ほどを足したものになります。</p>
 <figure class="wide">
 <video controls preload="none" poster="play.jpg" src="sample.mp4"></video>
 <figcaption>架空のゲームで作った見本です。この見本は字幕だけで、声は入っていません。編集案は人が書きました。</figcaption>
 </figure>
-<p>動画は、次の順に並びます。スローと結果は、映像に合わせて増えたり減ったりします。</p>
+<p>動画は、次の順に並びます。結果の画面が映っていなければ、結果は入りません。</p>
 <figure class="wide diagram timeline" tabindex="0">
-<svg viewBox="0 0 1000 110" role="img" aria-label="題名、プレー、スロー、スロー、結果、まとめの順に並ぶ">
-<rect class="info" x="0" y="0" width="70" height="64"/><rect class="screen" x="74" y="0" width="560" height="64"/><rect class="feet" x="638" y="0" width="110" height="64"/><rect class="feet" x="752" y="0" width="110" height="64"/><rect class="text" x="866" y="0" width="62" height="64"/><rect class="info" x="932" y="0" width="68" height="64"/>
-<text x="35" y="33">題名</text><text x="354" y="33">プレー(切らない)</text><text x="693" y="33">スロー</text><text x="807" y="33">スロー</text><text x="897" y="33">結果</text><text x="966" y="33">まとめ</text>
-<text class="out" x="354" y="92">曲の始まりから終わりまで、元の速さ</text><text class="out" x="750" y="92">半分か4分の3の速さ</text>
+<svg viewBox="0 0 1000 110" role="img" aria-label="題名、プレー、結果、まとめの順に並ぶ">
+<rect class="info" x="0" y="0" width="90" height="64"/><rect class="screen" x="94" y="0" width="710" height="64"/><rect class="text" x="808" y="0" width="98" height="64"/><rect class="info" x="910" y="0" width="90" height="64"/>
+<text x="45" y="33">題名</text><text x="449" y="33">プレー(切らない)</text><text x="857" y="33">結果</text><text x="955" y="33">まとめ</text>
+<text class="out" x="449" y="92">曲の始まりから終わりまで、元の速さ。短い一言を添える</text>
 </svg>
 </figure>
+<p>足運びなどをもう一度見せたいときは、曲の後に<a href="#slow">スローを足せます</a>。</p>
 <p>動画のほかに、字幕ファイル(<code>captions.srt</code>)と、概要欄に貼る文(<code>description.txt</code>)もできます。</p>
 </section>
 
@@ -48,7 +49,7 @@
 <h2>音楽ゲームの編集で守ること</h2>
 <p>会話の動画では、間を詰め、大きな文字を重ねると見やすくなります。音楽ゲームでは、同じ編集が曲と譜面を壊します。stepreelは、次のことを自動で守ります。</p>
 <h3>曲を途中で切らない</h3>
-<p>見る人は、曲を聞きながら譜面を追っています。1か所でも切ると拍がずれ、どこを踏んでいるのか分からなくなります。そこで、プレーは最初から最後まで1本で見せ、詳しい解説は曲の後に置きます。</p>
+<p>見る人は、曲を聞きながら譜面を追っています。1か所でも切ると拍がずれ、どこを踏んでいるのか分からなくなります。そこで、プレーは最初から最後まで1本で見せます。</p>
 <h3>矢印と判定の上に、何も重ねない</h3>
 <p>画面を区画に分け、字幕、足元、曲の情報をゲーム画面の外に置きます。配置は、足元の映像の形で決まります。</p>
 <div class="pair wide">
@@ -65,18 +66,12 @@
 <text x="192" y="86">ゲーム画面</text><text x="192" y="201">字幕</text></svg>
 <figcaption>足元の映像がないとき</figcaption></figure>
 </div>
-<h3>スローは拍から始め、拍で終える</h3>
-<p>曲のテンポと拍を音から調べ、スローの始まりと終わりを一番近い拍に動かします。遅くしても音の高さは変わらないので、どの曲かが分かります。途中でテンポの変わる曲では、同じテンポが続く所ごとに拍を調べます。拍がはっきりしない所は、誤った拍に合わせないように、何も動かしません。少しずつ速くなる曲には対応していません。</p>
-<div class="pair wide">
-<figure><img src="feet.jpg" alt="スローの場面。足元の映像を大きく見せ、ゲーム画面を小さく並べている" width="1280" height="720" loading="lazy"><figcaption>足運びを説明するスローでは、足元を大きくします。</figcaption></figure>
-<figure><img src="arrows.jpg" alt="スローの場面。ゲーム画面を大きく見せ、足元を小さく並べている" width="1280" height="720" loading="lazy"><figcaption>譜面の読み方を説明するスローでは、画面を大きくします。</figcaption></figure>
-</div>
 <h3>話しすぎない</h3>
-<p>プレー中の半分以上は、解説を入れません。解説の間だけゲームの音を下げ、終わると元に戻します。</p>
+<p>声は、短い感想や雑談です。譜面の解説はしません。プレー中の半分以上は、声を入れません。声の間だけゲームの音を下げ、終わると元に戻します。</p>
 <h3>2台のカメラを音で合わせる</h3>
 <p>画面と足元を別々に撮ったときは、両方に入った曲の音を比べて時刻を合わせます。3か所で比べ、結果がそろわないときは、推測で進めずに止まります。</p>
 <h3>見ていないことを言わない</h3>
-<p>解説の1文ごとに、根拠を記録します。根拠は、あなたのメモ、映像の静止画、音と動きの解析、曲の情報のどれかです。スコアや技の名前を、AIが想像で足すことを防ぐためです。</p>
+<p>読み上げる1文ごとに、根拠を記録します。根拠は、あなたのメモ、映像の静止画、音と動きの解析、曲の情報のどれかです。スコアや技の名前を、AIが想像で足すことを防ぐためです。踏んだ人の気持ちや思い出は、メモに書かれたことだけを話すように、AIに指示しています。</p>
 </section>
 
 <section id="filming">
@@ -143,30 +138,36 @@ end = "2:20"</code></pre>
 <p>曲ごとに <code>[range]</code> が表示されるので、使う曲のものを <code>project.toml</code> に貼ります。時刻はおおよそのものです。曲名と結果の画面が入るように前後へ広げ、始まりと終わりを動画の再生ソフトで確かめてください。話し声の入った本物の録画(1時間54分)では、通しで遊んだ29曲がすべて見つかり、16曲は始まりと終わりの両方が3秒以内でした。残りは、数秒から数十秒ずれることがあります。背景の音楽や、途中でやめた曲も表示されます。曲の間が8秒より短いと、2曲が1つになることがあります。</p>
 <p>店舗の録画では、隣の台の音がはっきり小さいときだけ、おおよその場所を知るのに使えます。同じくらいの大きさで聞こえるときは、時刻を手で書いてください。これは音を重ねた見積もりで、本物の店舗の録画ではまだ試していません。曲が見つからないときも、動画の再生ソフトで時刻を調べて、手で書きます。足元の映像も30分より長いときは、後ろの曲で音が合わないことがあるので、<code>offset</code> を書きます。</p>
 <h3>3. 言いたいことをメモに書く</h3>
-<p><code>notes.md</code> に、箇条書きで書きます。解説の質は、ここで一番変わります。映像から分かるのは、見えることだけだからです。</p>
+<p><code>notes.md</code> に、箇条書きで書きます。踏んだ感想、曲の好きなところ、その日の話など、何でもかまいません。話の面白さは、ここで一番変わります。映像から分かるのは、見えることだけだからです。</p>
 <pre><code>- 結果: 自己ベスト。最後の8分で2回GREATが出た
-- 難しいところ: 1:05からの交互。右足から入ると楽になる
-- 見てほしいこと: 後半は腰を落として、足を上げすぎない</code></pre>
+- 感想: 1:05からの交互で息が切れた。サビのメロディーが好き
+- 話したいこと: 半年ぶりに踏んだ。次はもう少し力を抜きたい</code></pre>
 <h3>4. 編集案を作る</h3>
 <pre><code>stepreel plan projects/my-song</code></pre>
-<p>音と動きを調べた後、AIが静止画を見て編集案を書きます。スローの場面は、細かい間隔の静止画でもう一度確かめます。2分の曲で、2分ほどかかりました。</p>
+<p>音と動きを調べた後、AIが静止画を見て編集案を書きます。2分の曲で、1分ほどかかりました。</p>
 <h3>5. 確かめて、書き出す</h3>
 <pre><code>stepreel render projects/my-song --preview
 stepreel render projects/my-song</code></pre>
 <p>1行目は、小さな確認用の動画を <code>out/preview.mp4</code> に作ります。編集案を直し、よければ2行目で本番の <code>out/video.mp4</code> を作ります。書き出しではAIを使わないので、何度でもやり直せます。</p>
+<h3 id="slow">スローを足す(必要なときだけ)</h3>
+<p>標準では入りません。入れたいときは、<code>project.toml</code> の <code>[director]</code> に書いてから、編集案を作ります。</p>
+<pre><code>[director]
+engine = "claude"
+slow = true</code></pre>
+<p>AIが曲の後に1か所から3か所を選び、足元か画面を大きくして、半分か4分の3の速さで見せます。その場面は、細かい間隔の静止画でもう一度確かめるので、編集案ができるまでの時間が長くなります。この設定がなくても、<code>plan.json</code> に自分で <code>replay</code> を書けば入ります。</p>
+<p>音の高さは変わりません。スローの始まりと終わりは、一番近い拍に動かします。途中でテンポの変わる曲では、同じテンポが続く所ごとに拍を調べます。拍がはっきりしない所は、何も動かしません。少しずつ速くなる曲には対応していません。</p>
 </section>
 
 <section id="plan">
 <h2>編集案を直す</h2>
 <p>編集案は <code>work/plan.json</code> です。文字を編集するソフトで開き、公開する前に、すべての文を読んでください。AIは、左右の足や結果の数字を間違えることがあります。</p>
 <pre><code>{
-  "kind": "replay",
-  "heading": "後半の交互",
-  "start": 65.2, "end": 71.0,
-  "speed": 0.5,
-  "focus": "player",
+  "kind": "play",
+  "heading": "半年ぶりに踏んだ",
+  "start": 16.0, "end": 132.5,
   "narration": [
-    {"at": 65.5, "text": "右足から入ると、楽に踏めます。", "basis": "notes"}
+    {"at": 24.0, "text": "この曲、半年ぶりです。", "basis": "notes"},
+    {"at": 78.5, "text": "ここで息が切れました。", "basis": "notes"}
   ]
 }</code></pre>
 <div class="table"><table>
@@ -175,7 +176,7 @@ stepreel render projects/my-song</code></pre>
 <tr><td><code>kind</code></td><td><code>card</code> は題名とまとめ、<code>play</code> は曲の全体、<code>replay</code> はスロー、<code>result</code> は結果です。<code>play</code> は1つだけです。</td></tr>
 <tr><td><code>start</code>、<code>end</code></td><td>画面の映像での時刻(秒)です。<code>card</code> では、<code>start</code> を0にし、<code>end</code> に長さを書きます。</td></tr>
 <tr><td><code>speed</code></td><td>スローの速さです。0.5、0.75、1から選びます。</td></tr>
-<tr><td><code>focus</code></td><td>大きく見せる映像です。<code>screen</code> は画面、<code>player</code> は足元です。</td></tr>
+<tr><td><code>focus</code></td><td>スローで大きく見せる映像です。<code>screen</code> は画面、<code>player</code> は足元です。</td></tr>
 <tr><td><code>at</code></td><td>その文を読み始める時刻です。スローの中でも、元の映像での時刻を書きます。</td></tr>
 <tr><td><code>basis</code></td><td>文の根拠です。<code>notes</code> はメモ、<code>frames</code> は静止画、<code>analysis</code> は解析、<code>project</code> は曲の情報です。<code>frames</code> の文は、特によく確かめてください。</td></tr>
 </tbody></table></div>
@@ -207,7 +208,7 @@ credit = "VOICEVOX:ずんだもん"</code></pre>
 <li><strong>写り込んだ人と、名前。</strong>ほかのお客さん、店員、画面のプレーヤー名、配信のコメントが入っていないかを、最初から最後まで見ます。</li>
 <li><strong>店舗のルール。</strong>撮影はよくても、公開はだめな店もあります。</li>
 <li><strong>AIと合成音声を使ったこと。</strong>概要欄の文に、自動で書きます。消さないでください。</li>
-<li><strong>解説の正しさ。</strong>スコア、譜面の難しさ、足運びの説明を、映像と見比べます。</li>
+<li><strong>話の正しさ。</strong>スコアや場面についての文を、映像と見比べます。自分が思っていない感想が入っていないかも見ます。</li>
 </ul>
 <h3>YouTubeに投稿する</h3>
 <ol>
@@ -216,7 +217,7 @@ credit = "VOICEVOX:ずんだもん"</code></pre>
 <li><strong>字幕。</strong><code>out/captions.srt</code> を、時刻付きの字幕として加えます。</li>
 <li><strong>サムネイル。</strong>stepreelは作りません。曲名の読める16:9の画像を用意します。</li>
 <li><strong>子ども向けかどうか。</strong>必ず答える欄です。</li>
-<li><strong>AIの使用。</strong>YouTubeは、写実的に見える内容をAIで作ったか変えたときに、申告を求めています。台本、題名、字幕を作る手助けは、申告しなくてよい例に入っています。合成音声の解説については、はっきりした記載がありません。<a href="https://support.google.com/youtube/answer/14328491?hl=ja">YouTubeの説明</a>を読んで決めてください。</li>
+<li><strong>AIの使用。</strong>YouTubeは、写実的に見える内容をAIで作ったか変えたときに、申告を求めています。台本、題名、字幕を作る手助けは、申告しなくてよい例に入っています。合成音声の語りについては、はっきりした記載がありません。<a href="https://support.google.com/youtube/answer/14328491?hl=ja">YouTubeの説明</a>を読んで決めてください。</li>
 <li><strong>公開。</strong>権利の確認の結果を見て、動画を最後まで見直してから、公開に変えます。</li>
 </ol>
 <p>収益を得たいときは、<a href="https://support.google.com/youtube/answer/1311392?hl=ja">同じような動画の量産が対象外になること</a>に気を付けます。AIの案をそのまま使わず、自分のメモと考えを入れてください。</p>
@@ -253,7 +254,7 @@ blur = [[900, 120, 180, 420]]</code></pre>
 <details><summary>「The sound of the two files does not match」と出る</summary>
 <p>2つの映像の音から、時刻を合わせられませんでした。同じ曲の映像かを確かめます。合っているときは、曲の最初の音などの同じ瞬間を両方で探し、「足元の時刻-画面の時刻」を <code>[player]</code> の <code>offset</code> に秒で書きます。</p></details>
 <details><summary>テンポが違う</summary>
-<p><code>project.toml</code> に <code>bpm = 150</code> のように書きます。途中でテンポの変わる曲では書きません。書くと、曲全体をそのテンポとして拍に合わせます。テンポは区間ごとに自動で調べ、<code>plan</code> の表示の <code>Beat:</code> の行に出ます。</p></details>
+<p><code>project.toml</code> に <code>bpm = 150</code> のように書きます。途中でテンポの変わる曲では書きません。書くと、曲全体をそのテンポとして拍に合わせます。テンポは区間ごとに自動で調べ、スローを足す設定のときは、<code>plan</code> の表示の <code>Beat:</code> の行に出ます。</p></details>
 <details><summary>スローが拍に合わない、または「nothing is moved to the beat」と出る</summary>
 <p>音だけでは、拍と、拍の間の音を見分けられない曲があります。テンポが最初から最後まで変わらない曲なら、1つの拍の時刻を <code>project.toml</code> に書くと、そこから曲全体の拍を決めます。</p>
 <p>画面の映像を <code>range</code> の中で再生し、手拍子を打つ所で矢印がステップゾーンに重なる瞬間を探します。その前後の静止画を作り、ぴったり重なる時刻を選びます。</p>
@@ -271,7 +272,7 @@ blur = [[900, 120, 180, 420]]</code></pre>
 <pre><code>[wsl2]
 networkingMode=mirrored</code></pre>
 <p>このコマンドは、動いているUbuntuをすべて止めます。先に作業を保存してください。</p>
-<p>stepreelは、解説の文を <code>[voice]</code> の <code>url</code> だけに送ります。プロキシも転送も使わないので、VOICEVOXに直接つながる必要があります。</p></details>
+<p>stepreelは、読み上げる文を <code>[voice]</code> の <code>url</code> だけに送ります。プロキシも転送も使わないので、VOICEVOXに直接つながる必要があります。</p></details>
 <details><summary>色が薄い</summary>
 <p>HDRで撮った映像です。次からはHDRを切って撮ります。今ある映像は、スマートフォンや編集ソフトでSDRに書き出してから使ってください。</p></details>
 <details><summary>書き出しが遅い</summary>

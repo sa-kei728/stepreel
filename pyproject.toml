@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "stepreel"
 version = "0.1.0"
-description = "Turns footage of a dance rhythm game into a narrated commentary video"
+description = "Turns footage of a dance rhythm game into a video of one song with narration"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = ["imageio-ffmpeg>=0.6", "numpy>=2", "pillow>=11"]

@@ -110,7 +110,11 @@ def analyze(settings):
                   f"{analysis.nearest_beat(result, settings.beat):.2f} s.")
         if not settings.bpm:
             placed += " If the song has another tempo, such as half of this, write bpm in project.toml, too."
-    if parts and result["one_grid"]:
+    if not settings.director["slow"] and settings.beat is None:
+        # Only the borders of slow motion are moved to the beat, so the rest would only confuse.
+        tempo = f"{result['bpm']:g} BPM" if result["steady"] and not parts else "no single steady tempo found"
+        print(f"Beat: {tempo}. Only slow motion needs it, and slow is not set in [director].")
+    elif parts and result["one_grid"]:
         half = ", ".join(f"from {part['from']:.1f} to {part['to']:.1f} s"
                          for part in parts if part["bpm"] < result["bpm"])
         print(f"Beat: {result['bpm']:g} BPM. The bass drum plays at half of it {half}, "

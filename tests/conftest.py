@@ -8,7 +8,9 @@ def footage(tmp_path_factory):
     """Footage of the invented game, in half of the size."""
     folder = tmp_path_factory.mktemp("demo")
     length = demo.make(folder, 0.5)
-    (folder / "project.toml").write_text(cli.DEMO.format(language="ja", length=length), encoding="utf-8")
+    # With slow motion, so that the tests also cover what a video has only when somebody chooses it.
+    text = cli.DEMO.format(language="ja", length=length) + "slow = true\n"
+    (folder / "project.toml").write_text(text, encoding="utf-8")
     return folder
 
 
