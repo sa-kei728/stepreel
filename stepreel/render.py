@@ -41,7 +41,7 @@ def _clip(project, plan, analysis, clip, number, target, fps, factor):
             x, y, width, height = panels.contain(box, view.aspect)
             inputs += ["-ss", f"{max(0.0, begin):.6f}", "-t", f"{segment['end'] - segment['start'] + 0.5:.3f}",
                        "-i", view.file]
-            chain = [*view.filters(), f"scale={width}:{height}:flags=bicubic", "setsar=1",
+            chain = [*view.filters(f"blur{count}"), f"scale={width}:{height}:flags=bicubic", "setsar=1",
                      f"setpts=(PTS+{lead:.6f}/TB)/{segment['speed']}", f"fps={fps}:start_time=0",
                      "tpad=stop_mode=clone:stop=-1", "format=yuv420p"]
             graph.append(f"[{count}:v]{','.join(chain)}[s{count}]")
