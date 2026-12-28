@@ -14,6 +14,21 @@ def test_plan_without_ai_keeps_the_rules(plan, studied):
     assert [segment["kind"] for segment in plan["segments"]] == ["card", "play", "replay"]
 
 
+def test_slow_motion_written_by_hand_is_kept(plan, studied):
+    plans.require_valid(plan, studied, "ja", True)
+    assert plan["segments"][2]["kind"] == "replay"
+
+
+@pytest.mark.parametrize("slow", [True, False])
+def test_claude_is_told_to_chat_and_not_to_make_up_feelings(settings, studied, monkeypatch, slow):
+    monkeypatch.setitem(settings.director, "slow", slow)
+    text = director.prompt(settings, studied, [])
+    assert "It is not a lesson." in text and "small talk" in text
+    assert "What the player felt, thought, did, or plans comes only from the notes." in text
+    assert ("`replay`, one to three times" in text) == slow
+    assert ("\n5. `card`" in text) == slow and "\n4. " in text
+
+
 def test_long_song_name_fits_the_title_without_ai(settings, studied):
     settings = replace(settings, title="あ" * 120)
     plan = plans.normalize(plans.offline(settings, studied), studied)
@@ -95,6 +110,24 @@ def test_claude_gets_the_broken_rules_and_the_closer_pictures(with_ai, plan, stu
     assert "replay-1-sheet-player.jpg" in questions[2]
     assert (with_ai.work / "replay-1-sheet-player.jpg").is_file()
     assert (with_ai.work / "screen-sheet-1.jpg").is_file()
+
+
+def test_no_slow_motion_unless_it_is_chosen(with_ai, plan, studied, monkeypatch):
+    monkeypatch.setitem(with_ai.director, "slow", False)
+    offline = plans.normalize(plans.offline(with_ai, studied), studied)
+    assert [segment["kind"] for segment in offline["segments"]] == ["card", "play"]
+    assert plans.problems(offline, studied, "ja", True, slow=False) == []
+    # The AI is not asked for a replay, and one that it writes all the same goes back to it.
+    answers, questions = [plan, offline], []
+
+    def ask(project, text):
+        questions.append(text)
+        return copy.deepcopy(answers[len(questions) - 1])
+
+    monkeypatch.setattr(director, "ask", ask)
+    assert director.direct(with_ai, studied, report=lambda text: None) == offline
+    assert "replay" not in questions[0] and "leave out every replay" in questions[1]
+    assert len(questions) == 2
 
 
 def test_plan_that_stays_broken_stops_the_tool(with_ai, plan, studied, monkeypatch):

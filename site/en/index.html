@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>stepreel: commentary videos from dance game footage</title>
-<meta name="description" content="How to turn footage of DanceDanceRevolution and similar games into a commentary video about one song, and how to edit music game videos.">
+<title>stepreel: videos from dance game footage</title>
+<meta name="description" content="How to turn footage of DanceDanceRevolution and similar games into a video of one song with some small talk, and how to edit music game videos.">
 <link rel="stylesheet" href="../style.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
 <main>
 <div class="intro">
 <h1>Turn one song you danced into a video people watch to the end</h1>
-<p class="lead">stepreel is a free tool that makes a commentary video about one song from footage of a dance game, such as DanceDanceRevolution. AI writes the edit plan, you correct it, and the tool makes the video.</p>
+<p class="lead">stepreel is a free tool that makes a video from footage of a dance game, such as DanceDanceRevolution. It shows one song from beginning to end, with casual impressions and small talk. AI writes the edit plan, you correct it, and the tool makes the video.</p>
 <nav aria-label="Contents"><ol>
 <li><a href="#result">What you get</a></li>
 <li><a href="#editing">Editing a music game</a></li>
@@ -28,19 +28,20 @@
 
 <section id="result">
 <h2>What you get</h2>
-<p>A landscape video in 1920×1080 at 60 frames per second. It is as long as the song plus about 30 to 60 seconds.</p>
+<p>A landscape video in 1920×1080 at 60 frames per second. It is as long as the song plus about 10 to 30 seconds.</p>
 <figure class="wide">
 <video controls preload="none" poster="play.jpg" src="sample.mp4"></video>
 <figcaption>A sample made with an invented game. It has captions but no voice, and a person wrote its edit plan.</figcaption>
 </figure>
-<p>The parts come in this order. The number of replays, and whether there is a result, depend on your footage.</p>
+<p>The parts come in this order. If your footage does not show the result screen, there is no result.</p>
 <figure class="wide diagram timeline" tabindex="0">
-<svg viewBox="0 0 1000 110" role="img" aria-label="Title, play, replay, replay, result, closing">
-<rect class="info" x="0" y="0" width="70" height="64"/><rect class="screen" x="74" y="0" width="560" height="64"/><rect class="feet" x="638" y="0" width="110" height="64"/><rect class="feet" x="752" y="0" width="110" height="64"/><rect class="text" x="866" y="0" width="62" height="64"/><rect class="info" x="932" y="0" width="68" height="64"/>
-<text x="35" y="33">Title</text><text x="354" y="33">Play, never cut</text><text x="693" y="33">Replay</text><text x="807" y="33">Replay</text><text x="897" y="33">Result</text><text x="966" y="33">Closing</text>
-<text class="out" x="354" y="92">The whole song at its own speed</text><text class="out" x="750" y="92">Half or three quarters of the speed</text>
+<svg viewBox="0 0 1000 110" role="img" aria-label="Title, play, result, closing">
+<rect class="info" x="0" y="0" width="90" height="64"/><rect class="screen" x="94" y="0" width="710" height="64"/><rect class="text" x="808" y="0" width="98" height="64"/><rect class="info" x="910" y="0" width="90" height="64"/>
+<text x="45" y="33">Title</text><text x="449" y="33">Play, never cut</text><text x="857" y="33">Result</text><text x="955" y="33">Closing</text>
+<text class="out" x="449" y="92">The whole song at its own speed, with a few short remarks</text>
 </svg>
 </figure>
+<p>To show footwork or another part again, you can <a href="#slow">add slow motion</a> after the song.</p>
 <p>You also get a caption file (<code>captions.srt</code>) and a text to paste into the description (<code>description.txt</code>).</p>
 </section>
 
@@ -48,7 +49,7 @@
 <h2>Editing a music game</h2>
 <p>Videos of people talking get better when you cut the pauses and put large texts on the picture. In a music game, the same edits break the song and the chart. stepreel keeps to the following on its own.</p>
 <h3>Never cut the song</h3>
-<p>Viewers follow the arrows while they listen. One cut moves the beat, and nobody knows any more which step belongs to which note. So the play is shown in one piece, and detailed explanations come after the song.</p>
+<p>Viewers follow the arrows while they listen. One cut moves the beat, and nobody knows any more which step belongs to which note. So the play is shown in one piece.</p>
 <h3>Put nothing over the arrows and the judgement</h3>
 <p>The picture is divided into areas. Captions, feet, and facts about the song stay outside of the game screen. The shape of your player footage decides the layout.</p>
 <div class="pair wide">
@@ -65,18 +66,12 @@
 <text x="192" y="86">Game screen</text><text x="192" y="201">Captions</text></svg>
 <figcaption>No footage of the feet</figcaption></figure>
 </div>
-<h3>Start and end slow motion on a beat</h3>
-<p>The tool finds the tempo and the beat in the sound, and moves the borders of each replay to the nearest beat. Slow sound keeps its pitch, so the song stays recognizable. When a song changes its tempo, the tool finds the beat of each part that keeps one tempo. Where the beat is not clear, nothing is moved, because a wrong beat is worse than none. Songs that speed up bit by bit are not supported.</p>
-<div class="pair wide">
-<figure><img src="feet.jpg" alt="A replay with the feet in large and the game screen in small" width="1280" height="720" loading="lazy"><figcaption>A replay about footwork shows the feet in large.</figcaption></figure>
-<figure><img src="arrows.jpg" alt="A replay with the game screen in large and the feet in small" width="1280" height="720" loading="lazy"><figcaption>A replay about reading the chart shows the screen in large.</figcaption></figure>
-</div>
 <h3>Do not talk too much</h3>
-<p>At least half of the play has no narration. The game gets quieter only while the voice speaks.</p>
+<p>The voice gives short impressions and small talk. It does not explain the chart. At least half of the play has no voice, and the game gets quieter only while the voice speaks.</p>
 <h3>Match two cameras by their sound</h3>
 <p>When you film the screen and the feet with two cameras, the tool compares the music in both files. It does so in three places. When the results do not agree, it stops instead of guessing.</p>
 <h3>Say nothing that nobody saw</h3>
-<p>Every sentence records what it is based on: your notes, the still pictures, the analysis of sound and movement, or the facts about the song. This keeps the AI from inventing scores or names of techniques.</p>
+<p>Every sentence records what it is based on: your notes, the still pictures, the analysis of sound and movement, or the facts about the song. This keeps the AI from inventing scores or names of techniques. The AI is also told to talk about your feelings and memories only when they are in your notes.</p>
 </section>
 
 <section id="filming">
@@ -143,30 +138,36 @@ end = "2:20"</code></pre>
 <p>It shows a <code>[range]</code> for each song. Paste the one you want into <code>project.toml</code>. The times are approximate. Widen them to take in the title and the result screen, and check the start and the end in a video player. In a real recording with talk (1 hour 54 minutes), all 29 songs that were played through were found, and 16 of them had both the start and the end within 3 seconds. The others can be off by a few seconds up to some tens of seconds. Background music and songs that were stopped halfway are shown too. Songs less than 8 seconds apart may come out as one.</p>
 <p>With a recording from an arcade, use the command only to find the rough places, and only when the machines next to yours are clearly quieter. When they sound about as loud, write the times by hand. This is an estimate from mixed sound, and it is not yet tried with a real recording from an arcade. When no song is found, also read the times in a video player and write them by hand. If the footage of your feet is also longer than 30 minutes, the sound of a later song may not match, so write <code>offset</code>.</p>
 <h3>3. Write notes about what you want to say</h3>
-<p>Write them as a list in <code>notes.md</code>. Nothing improves the commentary more, because the footage only shows what can be seen.</p>
+<p>Write them as a list in <code>notes.md</code>: how it felt, what you like about the song, what happened that day, or anything else. Nothing makes the talk more interesting, because the footage only shows what can be seen.</p>
 <pre><code>- Result: personal best, two GREATs in the last eighth notes
-- Difficult: the crossovers from 1:05. Starting on the right foot helps
-- Watch for: in the second half, stay low and do not lift the feet much</code></pre>
+- Impressions: out of breath at the crossovers from 1:05. I love the melody of the chorus
+- Small talk: first time in half a year. Next time I want to relax more</code></pre>
 <h3>4. Make the edit plan</h3>
 <pre><code>stepreel plan projects/my-song</code></pre>
-<p>The tool studies sound and movement. Then the AI looks at still pictures and writes the plan. It checks the replays a second time with pictures that are closer together. For a song of two minutes, this took about two minutes.</p>
+<p>The tool studies sound and movement. Then the AI looks at still pictures and writes the plan. For a song of two minutes, this took about a minute.</p>
 <h3>5. Check it, and make the video</h3>
 <pre><code>stepreel render projects/my-song --preview
 stepreel render projects/my-song</code></pre>
 <p>The first line makes a small video to check, <code>out/preview.mp4</code>. Correct the plan, and make the final <code>out/video.mp4</code> with the second line. Rendering uses no AI, so you can repeat it as often as you like.</p>
+<h3 id="slow">Add slow motion, only if you want it</h3>
+<p>By default there is none. To add it, write this into <code>project.toml</code> under <code>[director]</code> before you make the plan.</p>
+<pre><code>[director]
+engine = "claude"
+slow = true</code></pre>
+<p>The AI chooses one to three parts, which come after the song at half or three quarters of the speed, with the feet or the screen in large. It checks them a second time with pictures that are closer together, so the plan takes longer. Without this setting, you can still write a <code>replay</code> into <code>plan.json</code> yourself.</p>
+<p>The sound keeps its pitch. The borders of each replay are moved to the nearest beat. When a song changes its tempo, the tool finds the beat of each part that keeps one tempo. Where the beat is not clear, nothing is moved. Songs that speed up bit by bit are not supported.</p>
 </section>
 
 <section id="plan">
 <h2>Correct the edit plan</h2>
 <p>The plan is <code>work/plan.json</code>. Open it in a text editor, and read every sentence before you publish. AI can mix up left and right, or misread a number on the result screen.</p>
 <pre><code>{
-  "kind": "replay",
-  "heading": "Crossovers in the second half",
-  "start": 65.2, "end": 71.0,
-  "speed": 0.5,
-  "focus": "player",
+  "kind": "play",
+  "heading": "First time in half a year",
+  "start": 16.0, "end": 132.5,
   "narration": [
-    {"at": 65.5, "text": "Starting on the right foot makes this easier.", "basis": "notes"}
+    {"at": 24.0, "text": "I have not played this for half a year.", "basis": "notes"},
+    {"at": 78.5, "text": "This is where I ran out of breath.", "basis": "notes"}
   ]
 }</code></pre>
 <div class="table"><table>
@@ -175,7 +176,7 @@ stepreel render projects/my-song</code></pre>
 <tr><td><code>kind</code></td><td><code>card</code> is the title or the closing, <code>play</code> the whole song, <code>replay</code> slow motion, and <code>result</code> the result screen. There is exactly one <code>play</code>.</td></tr>
 <tr><td><code>start</code>, <code>end</code></td><td>Times in the screen footage, in seconds. In a <code>card</code>, <code>start</code> is 0 and <code>end</code> is its length.</td></tr>
 <tr><td><code>speed</code></td><td>The speed of a replay: 0.5, 0.75, or 1.</td></tr>
-<tr><td><code>focus</code></td><td>The view shown in large: <code>screen</code> for the game, <code>player</code> for the feet.</td></tr>
+<tr><td><code>focus</code></td><td>The view that a replay shows in large: <code>screen</code> for the game, <code>player</code> for the feet.</td></tr>
 <tr><td><code>at</code></td><td>When the sentence starts. Also in slow motion, this is the time in the original footage.</td></tr>
 <tr><td><code>basis</code></td><td>What the sentence is based on: <code>notes</code>, <code>frames</code> (the still pictures), <code>analysis</code>, or <code>project</code> (facts about the song). Check the ones with <code>frames</code> most carefully.</td></tr>
 </tbody></table></div>
@@ -205,7 +206,7 @@ engine = "silent"</code></pre>
 <li><strong>People and names.</strong> Watch the whole video for other customers, staff, player names on the screen, and comments from a stream.</li>
 <li><strong>Rules of the arcade.</strong> Some allow filming but not publishing.</li>
 <li><strong>Use of AI and a synthetic voice.</strong> The text for the description says so by itself. Please leave it in.</li>
-<li><strong>Whether the commentary is right.</strong> Compare scores, difficulty, and footwork with the footage.</li>
+<li><strong>Whether the talk is right.</strong> Compare what it says about scores and scenes with the footage, and look for feelings that you never had.</li>
 </ul>
 <h3>Upload to YouTube</h3>
 <ol>
@@ -251,7 +252,7 @@ blur = [[900, 120, 180, 420]]</code></pre>
 <details><summary>"The sound of the two files does not match"</summary>
 <p>The tool could not match the two files by their sound. Check that both show the same song. If they do, find one moment in both, such as the first note, and write "time in the player footage minus time in the screen footage" in seconds as <code>offset</code> under <code>[player]</code>.</p></details>
 <details><summary>The tempo is wrong</summary>
-<p>Write it into <code>project.toml</code>, such as <code>bpm = 150</code>. Leave it out for a song that changes its tempo, because the value holds for the whole song. The tool finds the tempo of each part by itself, and <code>plan</code> shows them in its <code>Beat:</code> line.</p></details>
+<p>Write it into <code>project.toml</code>, such as <code>bpm = 150</code>. Leave it out for a song that changes its tempo, because the value holds for the whole song. The tool finds the tempo of each part by itself. When slow motion is on, <code>plan</code> shows them in its <code>Beat:</code> line.</p></details>
 <details><summary>Slow motion is not on the beat, or it says "nothing is moved to the beat"</summary>
 <p>In some songs, the sound alone does not tell the beat from the notes between the beats. If the song keeps one tempo from beginning to end, write the time of one beat into <code>project.toml</code>, and the tool finds all the others from it.</p>
 <p>Play the screen footage inside <code>range</code>, and look for a moment when you would clap and an arrow is on the step zone. Save still pictures around it, and choose the time when the arrow is exactly there.</p>

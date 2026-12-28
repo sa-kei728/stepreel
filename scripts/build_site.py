@@ -13,7 +13,7 @@ from stepreel import analysis, cli, demo, media, plan, project, render
 
 SITE = Path(__file__).parent.parent / "site"
 # Name of the picture, and the moment of the finished video that it shows.
-PICTURES = {"play": 16.5, "feet": 36.0, "arrows": 45.0}
+PICTURES = {"play": 16.5}
 GENERATED = ["sample.mp4", *(f"{name}.jpg" for name in PICTURES)]
 
 

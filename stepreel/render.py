@@ -137,7 +137,7 @@ def description(project, plan, clips):
         parts.append("\n".join(f"{_clock(int(start))} {heading}" for start, heading in marks))
     made = []
     if project.director["engine"] != "offline":
-        made.append("この動画の構成と解説文は、生成AIの案をもとに作りました。" if ja
+        made.append("この動画の構成と話す内容は、生成AIの案をもとに作りました。" if ja
                     else "The structure and the narration of this video are based on a draft by generative AI.")
     if project.voice["engine"] != "silent":
         made.append("音声は合成音声です。" if ja else "The voice is synthetic.")

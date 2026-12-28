@@ -1,21 +1,17 @@
 {
-  "video_title": "Demo Song SINGLE 7 8分音符の区間を足元から見る",
+  "video_title": "Demo Song SINGLE 7 を通しで踏んだ",
   "summary": "架空のゲームで作った見本です。",
-  "points": ["前半は4分音符", "途中に8分音符の区間", "左右の足を交互に出す"],
+  "points": ["のんびり始まる曲", "途中の8分音符が楽しい"],
   "segments": [
     {"kind": "card", "heading": "Demo Song", "body": "SINGLE 7", "start": 0, "end": 4, "narration": [
       {"at": 0.4, "text": "架空のゲームで作った、見本の動画です。", "basis": "notes"}]},
     {"kind": "play", "heading": "最初から最後まで通しで", "start": 2.8, "end": 32.4, "narration": [
-      {"at": 7, "text": "前半は、4分音符が続きます。", "basis": "notes"},
-      {"at": 14.5, "text": "もうすぐ、8分音符の区間に入ります。", "basis": "notes"},
-      {"at": 24.8, "text": "ここで、4分音符に戻りました。", "basis": "notes"}]},
-    {"kind": "replay", "heading": "8分音符の足運び", "start": 18, "end": 21.6, "speed": 0.5, "focus": "player", "narration": [
-      {"at": 18.2, "text": "8分音符の区間を、足元から見てみましょう。", "basis": "notes"},
-      {"at": 20, "text": "左右の足を、交互に出しています。", "basis": "frames"}]},
-    {"kind": "replay", "heading": "同じ場面の矢印", "start": 18, "end": 21.6, "speed": 0.5, "focus": "screen", "narration": [
-      {"at": 18.2, "text": "同じ場面を、画面で見ます。", "basis": "notes"},
-      {"at": 19.6, "text": "矢印の間隔が、前半の半分になっています。", "basis": "frames"}]},
+      {"at": 7, "text": "始まりは、のんびりしていて好きです。", "basis": "notes"},
+      {"at": 14.5, "text": "そろそろ、にぎやかになりますよ。", "basis": "notes"},
+      {"at": 24.8, "text": "抜けました。ひと安心です。", "basis": "notes"}]},
     {"kind": "result", "heading": "結果", "start": 32.6, "end": 36.6, "narration": [
-      {"at": 33, "text": "クリアしました。", "basis": "frames"}]}
+      {"at": 33, "text": "無事にクリアできました。", "basis": "notes"}]},
+    {"kind": "card", "heading": "また次の曲で", "body": "", "start": 0, "end": 4, "narration": [
+      {"at": 0.4, "text": "短い曲でも、通しで踏むと楽しいですね。", "basis": "notes"}]}
   ]
 }

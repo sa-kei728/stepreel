@@ -4,7 +4,7 @@
 
 ## Project
 
-stepreel turns footage of a dance rhythm game into a commentary video about one song. It is a command line tool in Python 3.12 that uses ffmpeg, numpy, Pillow, and Claude Code. The code is in `stepreel/`, and the guide for users in `site/`. `docs/requirements.md` says what it must do, and `docs/decisions/` why it is made this way.
+stepreel turns footage of a dance rhythm game into a video that shows one song in full, with casual talk. It is a command line tool in Python 3.12 that uses ffmpeg, numpy, Pillow, and Claude Code. The code is in `stepreel/`, and the guide for users in `site/`. `docs/requirements.md` says what it must do, and `docs/decisions/` why it is made this way.
 
 ## Commands
 
