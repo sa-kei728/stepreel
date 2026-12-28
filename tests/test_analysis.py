@@ -176,9 +176,9 @@ def half_time_song(bpm, start=0.31):
     return result.astype(np.float32), [start + number * beat for number in range(136)]
 
 
-def analyzed(settings, monkeypatch, sound, start=10.0):
-    """analyze() a song whose range starts `start` seconds into the footage, without a tempo from the user."""
-    later = replace(settings, start=start, end=start + len(sound) / analysis.RATE, player=None, bpm=None)
+def analyzed(settings, monkeypatch, sound, start=10.0, bpm=None, beat=None):
+    """analyze() a song whose range starts `start` seconds into the footage. The user gives `bpm` and `beat`."""
+    later = replace(settings, start=start, end=start + len(sound) / analysis.RATE, player=None, bpm=bpm, beat=beat)
     monkeypatch.setattr(analysis, "_samples", lambda *arguments: sound)
     monkeypatch.setattr(analysis, "motion", lambda *arguments: [])
     monkeypatch.setattr(analysis, "save", lambda path, data: None)
@@ -388,6 +388,51 @@ def moves(found, beats, first=10):
     moving = np.abs(moved - times) > 0.001
     right = np.abs(beats[:, None] - moved).min(axis=0) <= 0.03
     return np.mean(moving & right), np.mean(moving & ~right)
+
+
+@pytest.mark.parametrize("error", [-0.06, 0, 0.06])
+@pytest.mark.parametrize(("bpm", "loud"), [(155, 0.36), (155, 1.0), (190, 0.36)])
+def test_beat_from_the_user_decides_where_the_beat_is(settings, monkeypatch, capsys, bpm, loud, error):
+    # Halfway between the beats, the bass is as strong as on them or stronger. The sound alone does not tell them apart.
+    sound, beats = busy_song([(bpm, 75)], 0.5, 2, (0, 99), loud)
+    assert moves(analyzed(settings, monkeypatch, sound), beats)[0] == 0
+    found = analyzed(settings, monkeypatch, sound, beat=10 + beats[90] + error)
+    assert found["bpm"] == bpm
+    right, wrong = moves(found, beats)
+    assert right > 0.9 and wrong == 0
+    monkeypatch.setattr(analysis, "analyze", lambda project: found)
+    cli.analyze(replace(settings, player=None, beat=10 + beats[90] + error))
+    printed = capsys.readouterr().out
+    assert f"Beat: {bpm} BPM. The beat of project.toml at {10 + beats[90] + error:.2f} s was moved to " in printed
+
+
+@pytest.mark.parametrize("error", [-0.04, 0.04])
+@pytest.mark.parametrize(("bpm", "bass", "seed"), [(127, 0.6, 1), (140, 0.8, 0), (170, 0.6, 5)])
+def test_beat_from_the_user_is_not_moved_to_a_note_between_the_beats(settings, monkeypatch, bpm, bass, seed, error):
+    # The bass plays a quarter of a beat before the beat, almost as strong as on it, and the user wrote a time between.
+    sound, beats = busy_song([(bpm, 60)], bass, seed)
+    found = analyzed(settings, monkeypatch, sound, beat=10 + beats[60] + error)
+    right, wrong = moves(found, beats)
+    assert right > 0.9 and wrong == 0
+
+
+def test_beat_from_the_user_is_not_enough_when_the_tempo_is_not_steady(settings, monkeypatch, capsys):
+    sound, beats = busy_song([(160, 55), (120, 20)], 0.3, 1)
+    beat = 10 + beats[20]
+    # With both, the user has the last word.
+    found = analyzed(settings, monkeypatch, sound, bpm=160, beat=beat)
+    for time in np.arange(12, 60, 0.37):
+        assert np.abs(beats + 10 - analysis.nearest_beat(found, time)).min() <= 0.03
+    found = analyzed(settings, monkeypatch, sound, beat=beat)
+    assert moves(found, beats) == (0, 0)
+    monkeypatch.setattr(analysis, "analyze", lambda project: found)
+    cli.analyze(replace(settings, player=None, bpm=None, beat=beat))
+    assert "write bpm" in capsys.readouterr().out
+
+
+def test_beat_from_the_user_does_not_help_without_sound(settings, monkeypatch):
+    found = analyzed(settings, monkeypatch, np.zeros(30 * analysis.RATE, np.float32), beat=20)
+    assert analysis.nearest_beat(found, 15.1) == 15.1
 
 
 @pytest.mark.parametrize(("parts", "seed"), [([(128, 30), (174, 40)], 2), ([(140, 35), (190, 35)], 31)])

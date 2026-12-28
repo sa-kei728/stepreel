@@ -28,6 +28,9 @@ def test_wrong_times(value):
     (GOOD.replace('screen.mp4"', 'screen.mp4"\ncrop = [600, 0, 400, 300]'), "does not fit"),
     (GOOD.replace('screen.mp4"', 'screen.mp4"\ncorners = [[0, 0]]'), "four corners"),
     (GOOD + '[range]\nstart = "0:30"\nend = "0:35"\n', "10 s"),
+    ('beat = "soon"\n' + GOOD, 'beat: "soon" is not a time'),
+    ('beat = "9:00"\n' + GOOD, "beat .* outside the range"),
+    ('beat = "0:02"\n' + GOOD + '[range]\nstart = "0:05"\n', "beat .* outside the range"),
     (GOOD + "= 3", "cannot be read"),
 ])
 def test_mistakes_are_explained(footage, tmp_path, text, message):
