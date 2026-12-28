@@ -23,8 +23,8 @@ stepreelが満たすべきことと、その理由です。作り方を決めた
 | REQ-002 | プレーの区間は、解説が入っても元の映像と同じ長さである | 速さを変えると、音楽と譜面が壊れる | 必須 | `test_play_keeps_its_length_and_the_last_voice_moves_forward` |
 | REQ-003 | プレーの区間では、映像と音のずれが60分の1秒以内である | ずれると、踏むタイミングが違って見える | 必須 | `test_picture_and_sound_of_the_play_belong_together` |
 | REQ-004 | 字幕、見出し、足元の映像が、ゲーム画面に重ならない | 矢印と判定が隠れると、プレーを追えない | 必須 | `test_nothing_covers_the_game` |
-| REQ-005 | テンポが一定の曲と、同じテンポが12秒(仮)以上続く所では、スローの始まりと終わりが、その場所の拍から30ミリ秒以内にある | 拍の途中で切れると、音楽として不自然に聞こえる | 必須 | `test_borders_of_a_replay_are_on_the_beat`、`test_changes_of_the_tempo_are_found`、`test_borders_are_on_the_beat_of_their_place`、`test_replay_of_a_song_that_changes_tempo_is_on_the_beat`、`test_half_time_drums_keep_the_beat_of_the_whole_song`、`test_half_tempo_keeps_its_own_beat_in_a_song_that_is_steady_as_a_whole`、`test_slow_song_with_cymbals_between_the_beats_is_not_taken_for_twice_as_fast`、`test_song_with_a_busy_bass_is_on_the_beat`、`test_tempo_is_not_taken_for_two_thirds`、`test_tempo_is_not_taken_for_one_and_a_half_times`、`test_part_of_a_song_is_not_taken_for_two_thirds` |
-| REQ-006 | 拍が分からない曲と、曲の中の拍が分からない所では、スローの始まりと終わりを動かさない | 誤った拍に合わせると、かえってずれる | 必須 | `test_nothing_moves_when_the_tempo_is_not_steady`、`test_nothing_moves_without_a_clear_beat`、`test_part_of_a_song_that_is_not_steady_never_moves_off_the_beat`、`test_nothing_moves_when_a_busy_bass_leaves_doubt`、`test_raised_tempo_does_not_move_to_a_loud_bass_halfway` |
+| REQ-005 | テンポが一定の曲と、同じテンポが12秒(仮)以上続く所では、スローの始まりと終わりが、その場所の拍から30ミリ秒以内にある | 拍の途中で切れると、音楽として不自然に聞こえる | 必須 | `test_borders_of_a_replay_are_on_the_beat`、`test_changes_of_the_tempo_are_found`、`test_borders_are_on_the_beat_of_their_place`、`test_replay_of_a_song_that_changes_tempo_is_on_the_beat`、`test_half_time_drums_keep_the_beat_of_the_whole_song`、`test_half_tempo_keeps_its_own_beat_in_a_song_that_is_steady_as_a_whole`、`test_slow_song_with_cymbals_between_the_beats_is_not_taken_for_twice_as_fast`、`test_song_with_a_busy_bass_is_on_the_beat`、`test_tempo_is_not_taken_for_two_thirds`、`test_tempo_is_not_taken_for_one_and_a_half_times`、`test_part_of_a_song_is_not_taken_for_two_thirds`、`test_changes_of_the_tempo_are_found_with_a_busy_bass` |
+| REQ-006 | 拍が分からない曲と、曲の中の拍が分からない所では、スローの始まりと終わりを動かさない | 誤った拍に合わせると、かえってずれる | 必須 | `test_nothing_moves_when_the_tempo_is_not_steady`、`test_nothing_moves_without_a_clear_beat`、`test_part_of_a_song_that_is_not_steady_never_moves_off_the_beat`、`test_nothing_moves_when_a_busy_bass_leaves_doubt`、`test_raised_tempo_does_not_move_to_a_loud_bass_halfway`、`test_wrong_part_of_a_song_with_a_busy_bass_is_not_used` |
 | REQ-007 | スローでも、音の高さが変わらない | 低くなった音では、曲と分からない | 必須 | `test_slow_replay_keeps_the_pitch` |
 | REQ-008 | 本番の動画は、1920x1080、毎秒60コマである | 流れる矢印は、30コマでは追いにくい | 必須 | `test_video_has_the_right_form` |
 | REQ-009 | 各区間のコマが、1つも欠けずに動画に入る | 欠けると、後ろの区間ほど音とずれる | 必須 | `test_every_picture_is_there` |
@@ -115,7 +115,7 @@ stepreelが満たすべきことと、その理由です。作り方を決めた
 
 | 要求 | 仮の値 | 今までに分かったこと | 決める場所 |
 |---|---|---|---|
-| REQ-005 | 同じテンポが12秒以上 | 本物の録画の29曲で測った。テンポが一定と判定された15曲は、すべての時刻が正しい拍へ動いた。一定なのに一定と判定されない11曲と、テンポの変わる3曲は、どの時刻も動かない([D-37](decisions/D-37.md))。区間が残らないので、12秒という長さが足りるかは、分かっていない([Issue #39](https://github.com/sa-kei728/stepreel/issues/39)) | #39を直した版を、本物の録画で測ったとき |
+| REQ-005 | 同じテンポが12秒以上 | 本物の録画の29曲で測った。テンポが一定と判定された15曲は、すべての時刻が正しい拍へ動いた。一定なのに一定と判定されない11曲は、どの時刻も動かない。テンポの変わる3曲は、1曲で2つの区間が見つかり、2曲では動かない([D-39](decisions/D-39.md))。見つかった区間が少ないので、12秒という長さが足りるかは、分かっていない | テンポの変わる本物の曲を、もっと多く測ったとき |
 | REQ-010 | 11デシベル | 1曲で、Windowsの音声で確かめた | VOICEVOXで3曲を作ったとき(1.0の条件) |
 | REQ-011 | 半分 | 読む速さは、日本語で毎秒6.5文字と見積もった | 同じ |
 | REQ-040 | 動画の長さ | 2分35秒の動画を64秒で書き出した。開発に使うPC1台での値 | 同じ |
@@ -167,7 +167,7 @@ ISO/IEC 25010:2023の9つの特性と、対応する要求です。
 | 1 | 理由 | 49/49 | |
 | 2 | 要求は1つずつ | 49/49 | |
 | 3 | 合否が決まる | 49/49 | |
-| 4 | 受け入れ条件 | 48/49 | REQ-040は、テストで確かめていない。REQ-047の3秒以内は、本物の録画では29曲中16曲だった([D-23](decisions/D-23.md))。REQ-005は、本物の録画の29曲では、テンポが一定と判定された15曲だけが満たす。残りの14曲では、スローを動かさない([D-37](decisions/D-37.md)) |
+| 4 | 受け入れ条件 | 48/49 | REQ-040は、テストで確かめていない。REQ-047の3秒以内は、本物の録画では29曲中16曲だった([D-23](decisions/D-23.md))。REQ-005は、本物の録画の29曲では、テンポが一定と判定された15曲だけが、曲全体で満たす。残りの14曲のうち、1曲は一部で拍に合い、13曲ではスローを動かさない([D-39](decisions/D-39.md)) |
 | 5 | テスト | 48/48 | テストが挙がっている要求。名前があることは `test_requirements_name_real_tests` が確かめる |
 | 6 | 仮の数値 | 4/4 | |
 | 7 | 品質特性 | 9/9 | |
