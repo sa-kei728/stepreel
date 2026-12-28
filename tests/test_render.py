@@ -87,7 +87,28 @@ def test_every_picture_is_there(video, plan, settings):
 
 
 def test_loudness(video):
-    assert render.loudness(video) == pytest.approx(render.LOUDNESS, abs=1)
+    assert media.loudness(video) == pytest.approx(render.LOUDNESS, abs=1)
+
+
+def test_loudness_is_right_when_the_limiter_works_hard(tmp_path):
+    # Short, loud kicks over a quiet song, as in footage in which the feet are louder than the game.
+    time = np.arange(20 * timeline.RATE) / timeline.RATE
+    sound = 0.05 * np.sin(2 * np.pi * 440 * time) + 0.9 * np.sin(2 * np.pi * 200 * time) * np.exp(-60 * (time % 0.5))
+    source, result = tmp_path / "source.wav", tmp_path / "result.wav"
+    render._write_wav(source, np.repeat(sound[:, None], 2, 1))
+    media.run(["-i", source, "-af", render._master(source), result])
+    assert media.loudness(result) == pytest.approx(render.LOUDNESS, abs=1)
+
+
+@pytest.mark.parametrize("recorded", [0.1, 1.0, 1.6])
+def test_song_is_as_loud_as_a_voice_however_the_footage_was_recorded(settings, tmp_path, recorded):
+    footage = tmp_path / "screen.mp4"
+    media.run(["-i", settings.screen.file, "-map", "0:a", "-af", f"volume={recorded}", "-c:a", "aac", footage])
+    quiet = replace(settings, screen=replace(settings.screen, file=footage))
+    clips = timeline.build({"segments": [segment("play", 5, 25)]}, [], 60)
+    sound = tmp_path / "sound.wav"
+    render._write_wav(sound, timeline.mix(quiet, clips))
+    assert media.loudness(sound) == pytest.approx(timeline.VOICE, abs=1)
 
 
 def test_picture_and_sound_of_the_play_belong_together(video, plan):

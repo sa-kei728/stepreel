@@ -1,9 +1,6 @@
 """Makes the video, the captions, and the text for the description."""
 
-import json
 import os
-import re
-import subprocess
 import wave
 from concurrent.futures import ThreadPoolExecutor
 
@@ -91,16 +88,6 @@ def _write_wav(path, samples):
         file.writeframes((samples * 32767).astype("<i2").tobytes())
 
 
-def loudness(path):
-    """Return the integrated loudness in LUFS."""
-    done = subprocess.run([media.ffmpeg(), "-hide_banner", "-nostdin", "-i", str(path), "-vn",
-                           "-af", "loudnorm=print_format=json", "-f", "null", "-"], capture_output=True)
-    found = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", done.stderr.decode("utf-8", "replace"))
-    if not found:
-        raise StepreelError("The loudness of the sound could not be measured")
-    return float(json.loads(found.group())["input_i"])
-
-
 def _clock(value, comma=False):
     millis = round(value * 1000)
     hours, rest = divmod(millis, 3_600_000)
@@ -156,6 +143,15 @@ def description(project, plan, clips):
     return text
 
 
+def _master(sound):
+    """Return the filters that bring the sound to LOUDNESS. The limiter takes some of it away, so measure after it."""
+    gain, filters = 0.0, None
+    for _ in range(4):
+        gain = min(30.0, gain + LOUDNESS - media.loudness(sound, filters=filters))
+        filters = f"volume={gain:.2f}dB,alimiter=limit=0.84:level=false:latency=1"
+    return filters
+
+
 def render(project, plan, analysis, preview=False, report=print):
     """Make the video and return its path."""
     fps, factor = (30, 0.5) if preview else (60, 1.0)
@@ -169,7 +165,7 @@ def render(project, plan, analysis, preview=False, report=print):
 
     sound = project.work / f"{name}.wav"
     _write_wav(sound, timeline.mix(project, clips))
-    gain = min(30.0, LOUDNESS - loudness(sound))
+    master = _master(sound)
     files = [project.work / f"{name}-{number:02}.mp4" for number in range(1, len(clips) + 1)]
     report(f"Making {len(clips)} segments, {_clock(total)} in all")
     with ThreadPoolExecutor(max(1, min(3, (os.cpu_count() or 2) // 4))) as pool:
@@ -183,8 +179,8 @@ def render(project, plan, analysis, preview=False, report=print):
     target = project.out / f"{name}.mp4"
     unfinished = project.work / f"{name}-unfinished.mp4"
     media.run(["-f", "concat", "-safe", 0, "-i", listing, "-i", sound, "-map", "0:v", "-map", "1:a", "-c:v", "copy",
-               "-af", f"volume={gain:.2f}dB,alimiter=limit=0.84:level=false:latency=1",
-               "-c:a", "aac", "-b:a", "320k", "-ar", timeline.RATE, "-movflags", "+faststart", "-y", unfinished])
+               "-af", master, "-c:a", "aac", "-b:a", "320k", "-ar", timeline.RATE,
+               "-movflags", "+faststart", "-y", unfinished])
     unfinished.replace(target)  # So a stop in the middle never leaves a broken video.
     if not preview:
         (project.out / "captions.srt").write_text(subtitles(clips), encoding="utf-8")
