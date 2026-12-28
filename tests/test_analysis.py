@@ -379,3 +379,35 @@ def test_nothing_moves_when_a_busy_bass_leaves_doubt(settings, monkeypatch, part
     assert not found["steady"]
     for time in np.arange(12, 82, 0.37):
         assert analysis.nearest_beat(found, time) == time
+
+
+def moves(found, beats, first=10):
+    """Return which part of the times moves to a beat, and which part moves off the beats."""
+    times = np.arange(1, beats[-1], 0.1)
+    moved = np.array([analysis.nearest_beat(found, first + time) - first for time in times])
+    moving = np.abs(moved - times) > 0.001
+    right = np.abs(beats[:, None] - moved).min(axis=0) <= 0.03
+    return np.mean(moving & right), np.mean(moving & ~right)
+
+
+@pytest.mark.parametrize(("parts", "seed"), [([(128, 30), (174, 40)], 2), ([(140, 35), (190, 35)], 31)])
+def test_changes_of_the_tempo_are_found_with_a_busy_bass(settings, monkeypatch, parts, seed):
+    sound, beats = busy_song(parts, 0.3, seed)
+    found = analyzed(settings, monkeypatch, sound)
+    assert not found["steady"]
+    assert [part["bpm"] for part in found["tempos"]] == pytest.approx([bpm for bpm, _ in parts], abs=0.05)
+    right, wrong = moves(found, beats)
+    assert right > 0.9 and wrong == 0
+
+
+@pytest.mark.parametrize(("parts", "seed"), [
+    # A part at 194 BPM seems to reach into both parts. It has to end where the beat leaves it.
+    ([(105, 10), (97, 40)], 295),
+    # A wrong part at 180 BPM. A piece of it passes every check, so it must not be cut before the checks.
+    ([(173, 6), (95, 6), (90, 10)], 178),
+])
+def test_wrong_part_of_a_song_with_a_busy_bass_is_not_used(settings, monkeypatch, parts, seed):
+    sound, beats = busy_song(parts, 0.4, seed)
+    found = analyzed(settings, monkeypatch, sound)
+    assert not found["steady"]
+    assert moves(found, beats)[1] <= 0.01
