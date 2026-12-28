@@ -325,3 +325,57 @@ def test_slow_song_with_cymbals_between_the_beats_is_not_taken_for_twice_as_fast
     assert found["steady"]
     away = (found["phase"] - demo.FIRST) * bpm / 60
     assert abs(away - round(away)) * 60 / bpm <= 0.03
+
+
+def busy_song(parts, bass, seed, offbeat=(0, 0), loud=1.0, start=0.31):
+    """Return (sound, beats) for `parts`, a list of (BPM, seconds).
+
+    The bass plays a note of any strength up to `bass` at every quarter of a beat, over a bass drum of 0.5 on every
+    beat. Between the two times of `offbeat`, its notes halfway between the beats have the strength `loud`.
+    """
+    rate = analysis.RATE
+    random = np.random.default_rng(seed)
+    result = random.standard_normal(int((sum(seconds for _, seconds in parts) + 1) * rate)) * 0.002
+    hit = np.arange(int(0.12 * rate)) / rate
+    kick = 0.5 * np.sin(2 * np.pi * (50 * hit + 8 * (1 - np.exp(-30 * hit)))) * np.exp(-14 * hit)
+    beats, begin = [], start
+    for bpm, seconds in parts:
+        count = int(seconds * bpm / 60)
+        for number in range(count * 4):
+            time = begin + number * 15 / bpm
+            level = bass * random.uniform(0, 1)
+            if number % 4 == 2 and offbeat[0] <= time < offbeat[1]:
+                level = loud
+            sound = level * np.sin(2 * np.pi * random.choice([80, 95, 110, 127]) * hit) * np.exp(-18 * hit)
+            if number % 4 == 0:
+                beats.append(time)
+                sound += kick
+            if number % 4 == 2:
+                sound += 0.12 * random.standard_normal(len(hit)) * np.exp(-60 * hit)
+            piece = result[round(time * rate):][:len(hit)]
+            piece += sound[:len(piece)]
+        begin += count * 60 / bpm
+    return result.astype(np.float32), np.array(beats)
+
+
+@pytest.mark.parametrize(("bpm", "bass", "seed"), [(155, 0.3, 1), (155, 0.5, 2), (172, 0.5, 2), (190, 0.6, 2)])
+def test_song_with_a_busy_bass_is_on_the_beat(settings, monkeypatch, bpm, bass, seed):
+    sound, beats = busy_song([(bpm, 75)], bass, seed)
+    found = analyzed(settings, monkeypatch, sound)
+    assert found["steady"] and found["bpm"] == bpm
+    for time in np.arange(12, 82, 0.37):
+        assert np.abs(beats + 10 - analysis.nearest_beat(found, time)).min() <= 0.03
+
+
+@pytest.mark.parametrize(("parts", "bass", "seed", "offbeat"), [
+    # The bass is a little stronger halfway between the beats, so its place would be half a beat off.
+    ([(155, 75)], 0.5, 2, (0, 99)),
+    # The bass alone looks like one tempo, but the last part with another tempo is heard.
+    ([(160, 55), (120, 20)], 0.3, 1, (0, 0)),
+])
+def test_nothing_moves_when_a_busy_bass_leaves_doubt(settings, monkeypatch, parts, bass, seed, offbeat):
+    sound, _ = busy_song(parts, bass, seed, offbeat, loud=0.36)
+    found = analyzed(settings, monkeypatch, sound)
+    assert not found["steady"]
+    for time in np.arange(12, 82, 0.37):
+        assert analysis.nearest_beat(found, time) == time

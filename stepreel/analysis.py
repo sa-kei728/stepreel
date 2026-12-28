@@ -23,6 +23,8 @@ APART = 0.036    # s. Two grids of one tempo whose beats are farther apart than 
 # A bass drum every three quarters of a beat and the like looks like one of these times the tempo of the song.
 RATIOS = (2 / 3, 3 / 4, 4 / 5, 5 / 6, 6 / 5, 5 / 4, 4 / 3, 3 / 2)
 
+CLEAR = 1.5      # times the bass halfway. A place of the beat with a weaker bass may be half a beat off
+
 
 def blur(values, kernel):
     """Like np.convolve with "same" and an odd kernel, but as long as `values` also when the kernel is longer."""
@@ -117,13 +119,53 @@ def _halved(low, bpm):
     return bpm >= 140 and _grid(low, bpm)[1] < 0.6 * _grid(low, bpm / 2)[1]
 
 
+def _places(envelope, bpm, phase):
+    """Return, for each 15 s, how many beats the best place of the beat is from `phase`, and how clear it is."""
+    part = int(15 / FRAME)
+    found = []
+    for first in range(0, len(envelope) - part + 1, part):
+        piece = envelope[first:first + part]
+        local, strong = _grid(piece, bpm)
+        shift = (local + first * FRAME - phase) * bpm / 60
+        found.append((shift - round(shift), strong / (piece.mean() or 1.0)))
+    return np.array(found).reshape(-1, 2)
+
+
+def _one_beat(blurred, bass, low, bpm, phase):
+    """Whether a song with a busy bass still has one tempo, and `phase` is its beat.
+
+    Notes of the bass between the beats hide the bass drum in the bass, but the sound as a whole keeps its place. It
+    may change between the beat and the cymbals halfway, so only half beats are compared there. Which half is the
+    beat must be clear: the bass on it has to be much stronger than halfway.
+    """
+    places = _places(blurred, bpm, phase)
+    if not len(places):
+        return False
+    middle = np.angle(np.exp(4j * np.pi * places[:, 0]).mean()) / (4 * np.pi)
+    away = (places[:, 0] - middle) * 2
+    if not np.all((np.abs(away - np.round(away)) < 0.2) & (places[:, 1] > 2)):
+        return False
+    if max(np.mean(np.abs(_places(envelope, bpm, phase)[:, 0]) < 0.12) for envelope in (bass, low)) < 0.7:
+        return False
+    grid = {"bpm": bpm, "phase": phase}
+    ratios = []
+    for envelope in (bass, low):
+        on, halfway = (_strongest(envelope)[np.rint(_beats({**grid, "phase": place}, 0, (len(envelope) - 1) * FRAME)
+                                                    / FRAME).astype(int)].mean() for place in (phase, phase + 30 / bpm))
+        ratios.append(on / (halfway or 1.0))
+    return max(ratios) >= CLEAR and min(ratios) >= 1
+
+
 def beat(samples, bpm=None):
-    """Return {"bpm", "phase", "steady"}. A song that changes tempo is not steady."""
+    """Return {"bpm", "phase", "steady", "clear"}. A song that changes tempo is not steady.
+
+    `clear` is whether the bass alone shows that. A steady song that is not clear has a busy bass.
+    """
     given = bpm is not None
     # Cymbals are often between the beats, and the bass drum is on them. So the bass decides where the beat is.
     blurred, bass = _envelopes(samples)
     if not blurred.any():
-        return {"bpm": bpm or 0.0, "phase": 0.0, "steady": False}
+        return {"bpm": bpm or 0.0, "phase": 0.0, "steady": False, "clear": False}
     if not given:
         bpm = _rounded(_tempo(blurred))
         if _doubled(bass, bpm):
@@ -131,20 +173,15 @@ def beat(samples, bpm=None):
         elif _halved(_drum(samples), bpm):
             bpm /= 2
     _, strength = _grid(blurred, bpm)
-    period = 60 / bpm
     phase, _ = _grid(bass, bpm)
     # In a song with one tempo, every 15 s have their beats at the same place.
-    part = int(15 / FRAME)
-    shifts = []
-    for first in range(0, len(blurred) - part + 1, part):
-        piece = bass[first:first + part]
-        local, strong = _grid(piece, bpm)
-        shift = (local + first * FRAME - phase) / period
-        # With another tempo, the best place is an accident, and no place is much better than the mean.
-        shifts.append(abs(shift - round(shift)) if strong > 2 * piece.mean() else 0.5)
-    agreeing = np.mean([shift < 0.12 for shift in shifts]) if shifts else 1.0
-    steady = bool(strength > 2 * blurred.mean() and agreeing >= 0.7)
-    return {"bpm": float(bpm), "phase": round(phase, 3), "steady": steady}
+    # With another tempo, the best place is an accident, and no place is much better than the mean.
+    places = _places(bass, bpm, phase)
+    agreeing = np.mean((np.abs(places[:, 0]) < 0.12) & (places[:, 1] > 2)) if len(places) else 1.0
+    heard = strength > 2 * blurred.mean()
+    clear = bool(heard and agreeing >= 0.7)
+    steady = clear or bool(heard and _one_beat(blurred, bass, _drum(samples), bpm, phase))
+    return {"bpm": float(bpm), "phase": round(phase, 3), "steady": steady, "clear": clear}
 
 
 def _phase(bass, low, bpm):
@@ -383,6 +420,9 @@ def tempos(samples, song=None):
         for section in sections:
             _refit(blurred, bass, low, section, section["from"], section["to"])
     sections = [section for section in sections if _holds(low, section)]
+    if song["steady"] and not song["clear"]:
+        # The busy bass of such a song also makes parts with its tempo and the wrong place. The song knows better.
+        sections = [section for section in sections if not _near(section["bpm"], song["bpm"])]
     if not song["steady"]:
         sections = [section for section in sections if not _doubtful(section, sections, song)]
     return [{key: round(float(section[key]), 3) for key in ("from", "to", "bpm", "phase")} for section in sections]
@@ -474,6 +514,9 @@ def analyze(project):
     parts = [] if project.bpm else tempos(sound, result)
     # Parts whose beats are all beats of a steady song leave no doubt about the rest of it.
     result["one_grid"] = result["steady"] and all(_on_beats_of(part, result) for part in parts)
+    if result["steady"] and not result["clear"] and not result["one_grid"]:
+        # A part with another tempo is heard, so a busy bass may only have looked like one tempo.
+        result["steady"], parts = False, []
     if result["one_grid"]:
         parts = _over_song(parts, result, duration)
     result["phase"] = round(result["phase"] + project.start, 3)
