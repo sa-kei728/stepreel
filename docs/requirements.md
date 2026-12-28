@@ -107,7 +107,7 @@ stepreelが満たすべきことと、その理由です。作り方を決めた
 
 | ID | 要求 | 理由 | 優先度 | 確かめる場所 |
 |---|---|---|---|---|
-| REQ-047 | 長い録画に、拍の分かる20秒以上(仮)の曲が、無音や話し声を8秒以上(仮)挟んで入っているとき、各曲の始まりと終わりを、3秒以内の誤差で、`project.toml`の`[range]`に書ける形で示す | 始まりと終わりの時刻を、自分で調べて書くのは手間がかかる | 推奨 | `test_three_songs_are_found_within_three_seconds`、`test_songs_with_a_short_gap_stay_apart_and_a_stop_does_not_cut_a_song`、`test_printed_range_can_be_used_in_a_project` |
+| REQ-047 | 長い録画に、拍の分かる20秒以上の曲が、無音や話し声を8秒以上挟んで入っているとき、各曲の始まりと終わりを、3秒以内の誤差で、`project.toml`の`[range]`に書ける形で示す | 始まりと終わりの時刻を、自分で調べて書くのは手間がかかる | 推奨 | `test_three_songs_are_found_within_three_seconds`、`test_songs_with_a_short_gap_stay_apart_and_a_stop_does_not_cut_a_song`、`test_the_same_song_twice_is_found_twice`、`test_a_song_that_changes_its_tempo_stays_one_song`、`test_a_preview_of_the_song_before_it_is_left_out`、`test_talk_over_a_quiet_song_does_not_cut_it`、`test_printed_range_can_be_used_in_a_project` |
 | REQ-048 | 長い録画で曲が見つからないとき、その理由と、時刻を手で書く方法を示す | 次に何をすればよいかが分からないと、動画を作れない | 必須 | `test_no_song_is_explained_with_the_way_by_hand`、`test_a_recording_shorter_than_the_smoothing_is_explained`、`test_a_very_short_file_is_explained` |
 | REQ-049 | 長い録画から曲を探すとき、元の録画を変えない | 撮り直せない映像を失わない | 必須 | `test_finding_songs_leaves_the_recording_as_it_was` |
 
@@ -118,7 +118,6 @@ stepreelが満たすべきことと、その理由です。作り方を決めた
 | REQ-010 | 11デシベル | 1曲で、Windowsの音声で確かめた | VOICEVOXで3曲を作ったとき(1.0の条件) |
 | REQ-011 | 半分 | 読む速さは、日本語で毎秒6.5文字と見積もった | 同じ |
 | REQ-040 | 動画の長さ | 2分35秒の動画を64秒で書き出した。開発に使うPC1台での値 | 同じ |
-| REQ-047 | 曲は20秒以上、間は8秒以上 | 合成音だけで確かめた([D-5](decisions/D-5.md)) | 本物の長い録画で試したとき |
 
 ## うまくいかないとき
 
@@ -167,9 +166,9 @@ ISO/IEC 25010:2023の9つの特性と、対応する要求です。
 | 1 | 理由 | 49/49 | |
 | 2 | 要求は1つずつ | 49/49 | |
 | 3 | 合否が決まる | 49/49 | |
-| 4 | 受け入れ条件 | 48/49 | REQ-040は、テストで確かめていない |
+| 4 | 受け入れ条件 | 48/49 | REQ-040は、テストで確かめていない。REQ-047の3秒以内は、本物の録画では29曲中16曲だった([D-23](decisions/D-23.md)) |
 | 5 | テスト | 48/48 | テストが挙がっている要求。名前があることは `test_requirements_name_real_tests` が確かめる |
-| 6 | 仮の数値 | 4/4 | |
+| 6 | 仮の数値 | 3/3 | |
 | 7 | 品質特性 | 9/9 | |
 | 8 | うまくいかないとき | 35/35 | |
 | 9 | 残っている矛盾 | 0 | |
