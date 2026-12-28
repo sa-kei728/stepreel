@@ -4,6 +4,8 @@
 
 > Turns footage of a dance rhythm game, such as DanceDanceRevolution, into a video for YouTube that shows one song from beginning to end, with casual impressions and small talk.
 
+**Development is frozen since 2026-12-28.** The target and the concept were not understood correctly, so no features or fixes are planned until they are decided again ([#63](https://github.com/sa-kei728/stepreel/issues/63)). You can still use the current version as it is.
+
 **Guide: <https://sa-kei728.github.io/stepreel/en/>**. It explains how to film, how the edit works, and what to check before you publish.
 
 ## Overview

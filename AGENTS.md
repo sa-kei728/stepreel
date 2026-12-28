@@ -6,6 +6,14 @@
 
 stepreel turns footage of a dance rhythm game into a video that shows one song in full, with casual talk. It is a command line tool in Python 3.12 that uses ffmpeg, numpy, Pillow, and Claude Code. The code is in `stepreel/`, and the guide for users in `site/`. `docs/requirements.md` says what it must do, and `docs/decisions/` why it is made this way.
 
+## Development is frozen
+
+Since 2026-12-28, development is frozen, because the target and the concept were not understood correctly. `docs/decisions/D-63.md` says why, and [#63](https://github.com/sa-kei728/stepreel/issues/63) what to decide before it goes on.
+
+- Do not start on an issue, build a prototype, take in rules from the template, or set `agent:ready`. Do not propose the next feature either. Tell the user that development is frozen.
+- Only the user ends the freeze, by asking for it in the conversation. Then settle the points in #63 with the user before you write any code, and remove this section and the notices in `README.md`, `docs/requirements.md`, `site/`, and their translations.
+- An update that fixes a known vulnerability is still possible when the user agrees.
+
 ## Commands
 
 Run them on Linux or WSL2. On Windows, Smart App Control can block Python.
