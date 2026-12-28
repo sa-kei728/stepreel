@@ -23,6 +23,7 @@ APART = 0.036    # s. Two grids of one tempo whose beats are farther apart than 
 # A bass drum every three quarters of a beat and the like looks like one of these times the tempo of the song.
 RATIOS = (2 / 3, 3 / 4, 4 / 5, 5 / 6, 6 / 5, 5 / 4, 4 / 3, 3 / 2)
 
+IN_A_ROW = 8     # beats that are compared at once to see where a part leaves its grid
 CLEAR = 1.5      # times the bass halfway. A place of the beat with a weaker bass may be half a beat off
 
 
@@ -326,28 +327,34 @@ def _border(low, one, other):
 
 
 def _trim(low, section):
-    """End a part where the bass drum leaves its grid. `low` is the bass of the whole song.
+    """End a part where the beat moves off its grid, or falls silent. `low` is the bass of the whole song.
 
-    The windows at an end of a part may reach into a part with another tempo, which was not found. Going from the
-    middle to each end, the part stops where two of three strong hits are off the beats and the half beats.
+    The windows at an end of a part may reach into a part with another tempo, which was not found. Notes between the
+    beats are normal in a busy bass, so single sounds tell nothing. But over some beats in a row, no other place
+    in the beat may be clearly stronger than the beat itself.
     """
     times = _beats(section, section["from"], section["to"])
-    usual = np.median(_strongest(low)[np.clip(np.rint(times / FRAME).astype(int), 0, len(low) - 1)])
-    if not usual:
+    if len(times) < IN_A_ROW:
         return
-    first, last = round(section["from"] / FRAME), round(section["to"] / FRAME) + 1
-    loudest = np.max([np.roll(low, shift) for shift in range(-5, 6)], axis=0)
-    hits = (first + np.flatnonzero((low[first:last] == loudest[first:last]) & (low[first:last] > 0.5 * usual))) * FRAME
-    halves = {"bpm": 2 * section["bpm"], "phase": section["phase"]}
+    period = 60 / section["bpm"]
+    places = np.arange(round(period / FRAME)) * FRAME
+    heard = _strongest(low)[np.clip(np.rint((times[:, None] + places) / FRAME).astype(int), 0, len(low) - 1)]
+    usual = np.median(heard[:, 0])
+    # One very loud sound must not decide for all the beats around it.
+    heard = np.minimum(heard, 1.5 * usual)
+    # A row for each beat from which IN_A_ROW beats follow, and a column for each place in the beat.
+    means = np.array([heard[first:first + IN_A_ROW].mean(axis=0) for first in range(len(times) - IN_A_ROW + 1)])
+    best = means.argmax(axis=1)
+    away = np.minimum(best, len(places) - best) / len(places)
+    left = (means[:, 0] < 0.5 * usual) | (away > 0.15) & (means.max(axis=1) > 1.15 * means[:, 0])
+    # Go from the middle to each end. The first beats that left the grid may have left it at once.
     middle = (section["from"] + section["to"]) / 2
-    for end, side in (("to", hits[hits >= middle]), ("from", hits[hits < middle][::-1])):
-        recent = [(middle, False)]
-        for time in side:
-            recent.append((time, _off(time, halves) * 60 / halves["bpm"] > 0.03))
-            if sum(off for _, off in recent[-3:]) == 2:
-                first_off = next(number for number in range(max(0, len(recent) - 3), len(recent)) if recent[number][1])
-                section[end] = float(recent[first_off - 1][0])
-                break
+    after = [first for first in np.flatnonzero(left) if times[first] >= middle]
+    before = [first + IN_A_ROW - 1 for first in np.flatnonzero(left) if times[first + IN_A_ROW - 1] < middle]
+    if after:
+        section["to"] = float(times[after[0]])
+    if before:
+        section["from"] = float(times[before[-1]])
 
 
 def _apart(part, other):
@@ -375,6 +382,17 @@ def _doubtful(part, parts, song):
     # Which of two places of one tempo is the beat is not known.
     return any(_near(other["bpm"], part["bpm"]) and max(_apart(part, other), _apart(other, part)) > APART
                for other in parts)
+
+
+def _trusted(low, sections, song):
+    """Return the parts whose beat is clear, and fits what beat() found for the whole song."""
+    sections = [section for section in sections if _holds(low, section)]
+    if not song["steady"]:
+        return [section for section in sections if not _doubtful(section, sections, song)]
+    if not song["clear"]:
+        # The busy bass of such a song also makes parts with its tempo and the wrong place. The song knows better.
+        return [section for section in sections if not _near(section["bpm"], song["bpm"])]
+    return sections
 
 
 def tempos(samples, song=None):
@@ -413,18 +431,15 @@ def tempos(samples, song=None):
     sections = [section for section in sections if section["to"] - section["from"] >= WINDOW]
     for section in sections:
         _refit(blurred, bass, low, section, section["from"], section["to"])
+    sections = _trusted(low, sections, song)
     if not song["steady"]:
+        # Only parts that were trusted as a whole. The rest of a wrong part may pass the checks by chance.
         for section in sections:
             _trim(low, section)
         sections = [section for section in sections if section["to"] - section["from"] >= WINDOW]
         for section in sections:
             _refit(blurred, bass, low, section, section["from"], section["to"])
-    sections = [section for section in sections if _holds(low, section)]
-    if song["steady"] and not song["clear"]:
-        # The busy bass of such a song also makes parts with its tempo and the wrong place. The song knows better.
-        sections = [section for section in sections if not _near(section["bpm"], song["bpm"])]
-    if not song["steady"]:
-        sections = [section for section in sections if not _doubtful(section, sections, song)]
+        sections = _trusted(low, sections, song)
     return [{key: round(float(section[key]), 3) for key in ("from", "to", "bpm", "phase")} for section in sections]
 
 
