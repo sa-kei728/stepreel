@@ -1,11 +1,12 @@
 """The command line."""
 
 import argparse
+import math
 import shutil
 import sys
 from pathlib import Path
 
-from stepreel import StepreelError, analysis, demo, director, fonts, media, project, render, voice
+from stepreel import StepreelError, analysis, demo, director, fonts, media, project, render, songs, voice
 from stepreel import plan as plans
 
 DEMO = """\
@@ -68,6 +69,33 @@ def save_frame(file, time, target):
         draw.text((3, y + 2), str(y), font=font, fill="yellow", stroke_width=2, stroke_fill="black")
     image.save(target)
     print(f"Wrote {target} ({image.width}x{image.height}). The lines are 100 pixels apart.")
+
+
+def _clock(seconds):
+    minutes, seconds = divmod(seconds, 60)
+    hours, minutes = divmod(minutes, 60)
+    return f"{hours}:{minutes:02}:{seconds:02}" if hours else f"{minutes}:{seconds:02}"
+
+
+def find_songs(file):
+    """Print the times of the songs of a long recording, ready for [range]. Nothing is written."""
+    try:
+        found = songs.find(file)
+    except songs.NoSong as error:
+        raise StepreelError(
+            f"{error} Write the times into project.toml by hand: play the recording in a video player, and put "
+            'the times where the song begins and ends under [range], such as start = "12:34" and '
+            'end = "14:50".') from None
+    print(f"{len(found)} song(s) in {file}")
+    for number, (start, end) in enumerate(found, 1):
+        # To the outside, so that rounding cuts nothing off.
+        first, last = math.floor(start), math.ceil(end)
+        print(f'\n# Song {number}, {last - first} s\n[range]\nstart = "{_clock(first)}"\nend = "{_clock(last)}"')
+        if last - first > 600:
+            print("# Longer than 10 minutes, so it may be several songs. A range can be 10 minutes at most.")
+    print("\nCopy the [range] of one song into project.toml, and use this recording as the file of [screen].")
+    print("The times are where the beat is heard. Move them to take in the title and the result, and check a moment "
+          f"with: stepreel frame {file} {_clock(math.ceil(found[0][1]))} picture.png")
 
 
 def analyze(settings):
@@ -137,6 +165,7 @@ def main(arguments=None):
     add("new", "Create project.toml and notes.md in a folder", "folder")
     add("demo", "Create a project with footage of an invented game", "folder") \
         .add_argument("--language", choices=("ja", "en"), default="ja")
+    add("songs", "Find the songs in a long recording, and show their times for [range]", "file")
     one = add("frame", "Save one picture with a grid, to read the numbers for crop and corners", "file")
     one.add_argument("time")
     one.add_argument("target", type=Path)
@@ -152,6 +181,8 @@ def main(arguments=None):
             new(given.folder)
         elif given.command == "demo":
             make_demo(given.folder, given.language)
+        elif given.command == "songs":
+            find_songs(given.file)
         elif given.command == "frame":
             save_frame(given.file, given.time, given.target)
         elif given.command == "doctor":

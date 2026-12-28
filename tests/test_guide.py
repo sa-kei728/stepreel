@@ -64,7 +64,7 @@ def test_commands_in_the_documents_exist(text, monkeypatch):
              re.findall(r"^stepreel .*$", re.sub(r"</?(pre|code)>", "", text), re.M)]
     assert lines
     reached = []
-    for name in ("new", "make_demo", "save_frame", "doctor", "make_plan", "make_video"):
+    for name in ("new", "make_demo", "find_songs", "save_frame", "doctor", "make_plan", "make_video"):
         monkeypatch.setattr(cli, name, lambda *arguments: reached.append(1))
     monkeypatch.setattr(cli.project, "load", lambda folder: None)
     for line in lines:

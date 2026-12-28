@@ -30,14 +30,15 @@ def steps():
     return result
 
 
-def _sound(length):
+def sound(length, bpm=BPM, seed=1, song=SONG):
+    """Return the music of the invented game (48 kHz, mono). The beat goes on for `song` seconds from FIRST."""
     rate = 48000
     time = np.arange(round(length * rate)) / rate
     result = np.zeros_like(time)
-    random = np.random.default_rng(1)
-    beat = 60 / BPM
+    random = np.random.default_rng(seed)
+    beat = 60 / bpm
     notes = (220.0, 261.6, 329.6, 293.7, 392.0, 349.2, 440.0)
-    for number in range(int(SONG / beat) + 1):
+    for number in range(int(song / beat) + 1):
         first = round((FIRST + number * beat) * rate)
         part = np.arange(min(round(0.3 * rate), len(time) - first)) / rate
         kick = np.sin(2 * np.pi * (50 * part + 8 * (1 - np.exp(-30 * part)))) * np.exp(-14 * part)
@@ -139,9 +140,9 @@ def make(folder, scale=1.0):
         draw.rectangle((0.36 * wide, 0.05 * tall, 0.64 * wide, 0.34 * tall), fill=(200, 90, 80))
         return image
 
-    sound = _sound(length)
-    _write(folder / "screen.mp4", (width, height), 60, round(length * 60), screen, sound)
-    room = np.convolve(sound, np.ones(24) / 24, "same") * 0.5
+    music = sound(length)
+    _write(folder / "screen.mp4", (width, height), 60, round(length * 60), screen, music)
+    room = np.convolve(music, np.ones(24) / 24, "same") * 0.5
     room = np.concatenate([np.zeros(round(LEAD * 48000), np.float32), room])
     room = room + 0.02 * np.random.default_rng(3).standard_normal(len(room))
     _write(folder / "player.mp4", (wide, tall), 30, round((length + LEAD) * 30), player, room)
