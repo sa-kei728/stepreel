@@ -125,11 +125,15 @@ Only the newest release gets fixes. [SECURITY.md](../SECURITY.md) says how to re
 
 ## 6. Updates
 
+**Stopped while development is [frozen](decisions/D-63.md):** Dependabot opens no pull requests. Its alerts stay on.
+
 - [Dependabot](../.github/dependabot.yml) proposes updates of dependencies and GitHub Actions once a month, in groups. Nothing is merged without a person. If a check fails, leave out only the part that causes it.
 - An update that fixes a known vulnerability comes at once. Look at it first.
 - Support one version of a large base, such as a framework or an operating system, at a time. Raise it in a change of its own, with an issue: read its migration guide, run every test, and record the decision.
 
 ## 7. Monthly inspection
+
+**Stopped while development is [frozen](decisions/D-63.md):** the workflow is switched off. The commands below start it again.
 
 On the 1st of each month, GitHub Actions creates an issue `定期点検` from [this list](../.github/inspection.md), unless the last one is still open. Tick only what is done. What takes longer becomes its own issue.
 
@@ -150,7 +154,8 @@ No file holds these settings, so this table does. Update it when you change one.
 | Ruleset for the deletion of `main` | Nobody can delete it, administrators included | The history stays |
 | Ruleset for tags `v*` | No change, no deletion | See [Releases](#4-releases) |
 | Auto-merge, and deletion of merged branches | On | No waiting for checks |
-| Dependabot alerts and security updates | On | See [Updates](#6-updates) |
+| Dependabot alerts | On | See [Updates](#6-updates) |
+| Dependabot security updates | Off while development is [frozen](decisions/D-63.md), otherwise on | See [Updates](#6-updates) |
 | Secret scanning and push protection | On | See [section 3](#3-what-must-not-become-public) |
 | Private vulnerability reporting | On | See [Support](#5-support) |
 | Default permission of GitHub Actions | Read only | Less damage if a workflow is taken over |
