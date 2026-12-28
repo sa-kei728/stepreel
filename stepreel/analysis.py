@@ -24,6 +24,7 @@ APART = 0.036    # s. Two grids of one tempo whose beats are farther apart than 
 RATIOS = (2 / 3, 3 / 4, 4 / 5, 5 / 6, 6 / 5, 5 / 4, 4 / 3, 3 / 2)
 
 CLEAR = 1.5      # times the bass halfway. A place of the beat with a weaker bass may be half a beat off
+DRUMMED = 1.3    # times the drum halfway, for a tempo that _two_thirds() raised. Below it, the song does not move
 
 
 def blur(values, kernel):
@@ -119,6 +120,17 @@ def _halved(low, bpm):
     return bpm >= 140 and _grid(low, bpm)[1] < 0.6 * _grid(low, bpm / 2)[1]
 
 
+def _two_thirds(blurred, low, bpm):
+    """The beats are just as strong at one and a half times this tempo, so this was two thirds of it.
+
+    Beats one and a half apart put the bass drum and the cymbal between the beats on each other, so they fit too.
+    At one and a half times a right tempo, only one beat of three is on the drum. `low` must count quiet sounds
+    little. All pitches are asked too: a bass drum in triplets alone does not make the tempo faster.
+    """
+    return 90 <= bpm <= 130 and all(_grid(envelope, bpm * 1.5)[1] > 0.8 * _grid(envelope, bpm)[1]
+                                    for envelope in (blurred, low))
+
+
 def _places(envelope, bpm, phase):
     """Return, for each 15 s, how many beats the best place of the beat is from `phase`, and how clear it is."""
     part = int(15 / FRAME)
@@ -129,6 +141,13 @@ def _places(envelope, bpm, phase):
         shift = (local + first * FRAME - phase) * bpm / 60
         found.append((shift - round(shift), strong / (piece.mean() or 1.0)))
     return np.array(found).reshape(-1, 2)
+
+
+def _against_halfway(envelope, bpm, phase):
+    """How many times as strong the envelope is on the beats as halfway between them."""
+    on, halfway = (_strongest(envelope)[np.rint(_beats({"bpm": bpm, "phase": place}, 0, (len(envelope) - 1) * FRAME)
+                                                / FRAME).astype(int)].mean() for place in (phase, phase + 30 / bpm))
+    return on / (halfway or 1.0)
 
 
 def _one_beat(blurred, bass, low, bpm, phase):
@@ -147,12 +166,7 @@ def _one_beat(blurred, bass, low, bpm, phase):
         return False
     if max(np.mean(np.abs(_places(envelope, bpm, phase)[:, 0]) < 0.12) for envelope in (bass, low)) < 0.7:
         return False
-    grid = {"bpm": bpm, "phase": phase}
-    ratios = []
-    for envelope in (bass, low):
-        on, halfway = (_strongest(envelope)[np.rint(_beats({**grid, "phase": place}, 0, (len(envelope) - 1) * FRAME)
-                                                    / FRAME).astype(int)].mean() for place in (phase, phase + 30 / bpm))
-        ratios.append(on / (halfway or 1.0))
+    ratios = [_against_halfway(envelope, bpm, phase) for envelope in (bass, low)]
     return max(ratios) >= CLEAR and min(ratios) >= 1
 
 
@@ -166,12 +180,17 @@ def beat(samples, bpm=None):
     blurred, bass = _envelopes(samples)
     if not blurred.any():
         return {"bpm": bpm or 0.0, "phase": 0.0, "steady": False, "clear": False}
+    low = _drum(samples)
+    raised = False
     if not given:
         bpm = _rounded(_tempo(blurred))
         if _doubled(bass, bpm):
             bpm *= 2
-        elif _halved(_drum(samples), bpm):
+        elif _halved(low, bpm):
             bpm /= 2
+        elif _two_thirds(blurred, low, bpm):
+            bpm = _rounded(_fit(blurred, bpm * 1.5))
+            raised = True
     _, strength = _grid(blurred, bpm)
     phase, _ = _grid(bass, bpm)
     # In a song with one tempo, every 15 s have their beats at the same place.
@@ -180,7 +199,10 @@ def beat(samples, bpm=None):
     agreeing = np.mean((np.abs(places[:, 0]) < 0.12) & (places[:, 1] > 2)) if len(places) else 1.0
     heard = strength > 2 * blurred.mean()
     clear = bool(heard and agreeing >= 0.7)
-    steady = clear or bool(heard and _one_beat(blurred, bass, _drum(samples), bpm, phase))
+    steady = clear or bool(heard and _one_beat(blurred, bass, low, bpm, phase))
+    # Such a song did not move before. With a bass halfway as loud as the drum, it may be half a beat off now.
+    if raised and _against_halfway(low, bpm, phase) < DRUMMED:
+        steady = clear = False
     return {"bpm": float(bpm), "phase": round(phase, 3), "steady": steady, "clear": clear}
 
 
@@ -205,6 +227,8 @@ def _local(blurred, bass, low):
         bpm *= 2
     elif _halved(low, bpm):
         bpm /= 2
+    elif _two_thirds(blurred, low, bpm):
+        bpm = _fit(blurred, bpm * 1.5)
     if _grid(blurred, bpm)[1] <= 2 * blurred.mean():
         return None
     return bpm, _phase(bass, low, bpm)
