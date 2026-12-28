@@ -121,6 +121,46 @@ def test_songs_with_a_short_gap_stay_apart_and_a_stop_does_not_cut_a_song(tmp_pa
     np.testing.assert_allclose(songs.find(path), [(5, 65), (73, 113)], atol=3)
 
 
+def test_the_same_song_twice_is_found_twice(tmp_path):
+    """The gap of 8 s is 20 beats, so that the second song goes on at the same place of the beat."""
+    path = record(tmp_path / "long.mp4", [silence(5), song(40, 150, 1), silence(8), song(40, 150, 1), silence(5)])
+    np.testing.assert_allclose(songs.find(path), [(5, 45), (53, 93)], atol=3)
+
+
+def test_borders_are_found_between_two_steps(tmp_path, monkeypatch):
+    """Without silence next to the song, only its beat shows where it begins and ends."""
+    path = record(tmp_path / "long.mp4", [speech(23, 1), song(41, 128, 2), speech(20, 3)])
+    monkeypatch.setattr(songs, "_loaded", lambda beats, levels, part, first: part[0])
+    monkeypatch.setattr(songs, "_rough", lambda beats: [(32.0, 54.0, 128 / 60)])
+    np.testing.assert_allclose(songs.find(path), [(23, 64)], atol=1)
+
+
+def test_a_song_that_stops_early_is_not_cut(tmp_path):
+    stopped = song(80, 150, 1)
+    stopped[20 * RATE:24 * RATE] = 0
+    path = record(tmp_path / "long.mp4", [silence(5), stopped, silence(5)])
+    np.testing.assert_allclose(songs.find(path), [(5, 85)], atol=3)
+
+
+def test_a_song_that_changes_its_tempo_stays_one_song(tmp_path):
+    path = record(tmp_path / "long.mp4", [silence(5), song(32, 150, 1), song(45, 128, 2), silence(5)])
+    np.testing.assert_allclose(songs.find(path), [(5, 82)], atol=3)
+
+
+def test_a_preview_of_the_song_before_it_is_left_out(tmp_path):
+    """A game plays a part of the song while the player chooses it, and is silent while it loads."""
+    whole = song(80, 150, 1)
+    path = record(tmp_path / "long.mp4", [silence(5), whole[:12 * RATE], silence(8), whole, silence(5)])
+    np.testing.assert_allclose(songs.find(path), [(25, 105)], atol=3)
+
+
+def test_talk_over_a_quiet_song_does_not_cut_it(tmp_path):
+    talked = 0.3 * song(80, 150, 1)
+    talked[10 * RATE:70 * RATE] += speech(60, 1)
+    path = record(tmp_path / "long.mp4", [speech(20, 2), silence(2), talked, silence(2), speech(20, 3)])
+    np.testing.assert_allclose(songs.find(path), [(24, 104)], atol=3)
+
+
 def test_printed_range_can_be_used_in_a_project(recording, tmp_path, capsys):
     assert cli.main(["songs", str(recording)]) == 0
     text = capsys.readouterr().out
