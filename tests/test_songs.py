@@ -1,3 +1,4 @@
+import dataclasses
 import hashlib
 
 import numpy as np
@@ -77,6 +78,40 @@ def test_songs_are_found_when_the_sound_is_read_in_pieces(recording, monkeypatch
     whole = songs.find(recording)
     monkeypatch.setattr(songs, "PIECE", 30)  # A border of a piece falls into each of the first two songs.
     np.testing.assert_allclose(songs.find(recording), whole, atol=0.5)
+
+
+def length_of(monkeypatch, duration):
+    """Let every recording count as `duration` seconds long, more exactly than a file can say it."""
+    probe = media.probe
+    monkeypatch.setattr(media, "probe", lambda path: dataclasses.replace(probe(path), duration=duration))
+
+
+@pytest.fixture(scope="module")
+def one_song(tmp_path_factory):
+    return record(tmp_path_factory.mktemp("one") / "long.mp4", [silence(5), song(40, 128, 2), silence(20)])
+
+
+@pytest.mark.parametrize("last", [0.005, 0.02, 0.2, 0.39, 0.6])
+def test_songs_are_found_however_short_the_last_piece_is(one_song, monkeypatch, last):
+    monkeypatch.setattr(songs, "PIECE", 30)
+    length_of(monkeypatch, 60 + last)
+    np.testing.assert_allclose(songs.find(one_song), [(5, 45)], atol=3)
+
+
+@pytest.mark.parametrize("length", [0.0, 0.005, 0.02, 0.2, 0.39])
+def test_a_recording_shorter_than_the_smoothing_is_explained(one_song, monkeypatch, capsys, length):
+    length_of(monkeypatch, length)
+    assert cli.main(["songs", str(one_song)]) == 1
+    error = capsys.readouterr().err
+    assert "No song was found" in error and "by hand" in error and "[range]" in error
+
+
+def test_a_very_short_file_is_explained(tmp_path, capsys):
+    path = tmp_path / "short.mp4"
+    media.run(["-f", "lavfi", "-i", "color=size=160x90:rate=5", "-f", "lavfi", "-i", "sine", "-t", 0.2, path])
+    assert cli.main(["songs", str(path)]) == 1
+    error = capsys.readouterr().err
+    assert "No song was found" in error and "by hand" in error and "[range]" in error
 
 
 def test_songs_with_a_short_gap_stay_apart_and_a_stop_does_not_cut_a_song(tmp_path):

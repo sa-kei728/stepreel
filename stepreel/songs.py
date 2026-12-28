@@ -20,11 +20,11 @@ class NoSong(StepreelError):
 
 def _envelope(path, duration):
     """Return the new sound of each 10 ms of the whole file, and whether there is any sound at all."""
-    pieces, heard = [], False
+    pieces, heard = [np.zeros(0, np.float32)], False  # A recording can be shorter than 5 ms.
     for first in range(0, int(np.ceil(duration)), PIECE):
         samples = media.audio(path, first, min(PIECE, duration - first), analysis.RATE, 1)[:, 0]
         heard = heard or bool(np.abs(samples).max(initial=0) > 0.003)
-        pieces.append(np.convolve(analysis.onsets(samples), BLUR, "same").astype(np.float32))
+        pieces.append(analysis.blur(analysis.onsets(samples), BLUR).astype(np.float32))
     return np.concatenate(pieces), heard
 
 

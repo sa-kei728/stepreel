@@ -14,6 +14,14 @@ MOTION_FPS = 15
 SYNC_RATE = 8000
 
 
+def blur(values, kernel):
+    """Like np.convolve with "same" and an odd kernel, but as long as `values` also when the kernel is longer."""
+    if not len(values):
+        return values
+    first = len(kernel) // 2
+    return np.convolve(values, kernel)[first:first + len(values)]
+
+
 def onsets(samples, window=1024, top=6200):
     """Return how much new sound up to `top` Hz starts in each 10 ms, as an array without its slow changes."""
     bins = max(2, round(top * window / RATE))
@@ -29,7 +37,7 @@ def onsets(samples, window=1024, top=6200):
         previous = np.vstack([spectrum[:1] if before is None else before, spectrum[:-1]])
         strength[first:first + len(starts)] = np.maximum(0, spectrum - previous).mean(axis=1)
         before = spectrum[-1:]
-    smooth = np.convolve(strength, np.ones(41) / 41, "same")
+    smooth = blur(strength, np.ones(41) / 41)
     return np.maximum(0, strength - smooth)
 
 

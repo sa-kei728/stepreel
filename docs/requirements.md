@@ -107,7 +107,7 @@ stepreelが満たすべきことと、その理由です。作り方を決めた
 | ID | 要求 | 理由 | 優先度 | 確かめる場所 |
 |---|---|---|---|---|
 | REQ-046 | 長い録画に、拍の分かる20秒以上(仮)の曲が、無音や話し声を8秒以上(仮)挟んで入っているとき、各曲の始まりと終わりを、3秒以内の誤差で、`project.toml`の`[range]`に書ける形で示す | 始まりと終わりの時刻を、自分で調べて書くのは手間がかかる | 推奨 | `test_three_songs_are_found_within_three_seconds`、`test_songs_with_a_short_gap_stay_apart_and_a_stop_does_not_cut_a_song`、`test_printed_range_can_be_used_in_a_project` |
-| REQ-047 | 長い録画で曲が見つからないとき、その理由と、時刻を手で書く方法を示す | 次に何をすればよいかが分からないと、動画を作れない | 必須 | `test_no_song_is_explained_with_the_way_by_hand` |
+| REQ-047 | 長い録画で曲が見つからないとき、その理由と、時刻を手で書く方法を示す | 次に何をすればよいかが分からないと、動画を作れない | 必須 | `test_no_song_is_explained_with_the_way_by_hand`、`test_a_recording_shorter_than_the_smoothing_is_explained`、`test_a_very_short_file_is_explained` |
 | REQ-048 | 長い録画から曲を探すとき、元の録画を変えない | 撮り直せない映像を失わない | 必須 | `test_finding_songs_leaves_the_recording_as_it_was` |
 
 ## 仮の数値
