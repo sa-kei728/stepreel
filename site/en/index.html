@@ -66,7 +66,7 @@
 <figcaption>No footage of the feet</figcaption></figure>
 </div>
 <h3>Start and end slow motion on a beat</h3>
-<p>The tool finds the tempo and the beat in the sound, and moves the borders of each replay to the nearest beat. Slow sound keeps its pitch, so the song stays recognizable. When a song changes its tempo, nothing is moved, because a wrong beat is worse than none.</p>
+<p>The tool finds the tempo and the beat in the sound, and moves the borders of each replay to the nearest beat. Slow sound keeps its pitch, so the song stays recognizable. When a song changes its tempo, the tool finds the beat of each part that keeps one tempo. Where the beat is not clear, nothing is moved, because a wrong beat is worse than none. Songs that speed up bit by bit are not supported.</p>
 <div class="pair wide">
 <figure><img src="feet.jpg" alt="A replay with the feet in large and the game screen in small" width="1280" height="720" loading="lazy"><figcaption>A replay about footwork shows the feet in large.</figcaption></figure>
 <figure><img src="arrows.jpg" alt="A replay with the game screen in large and the feet in small" width="1280" height="720" loading="lazy"><figcaption>A replay about reading the chart shows the screen in large.</figcaption></figure>
@@ -251,7 +251,7 @@ blur = [[900, 120, 180, 420]]</code></pre>
 <details><summary>"The sound of the two files does not match"</summary>
 <p>The tool could not match the two files by their sound. Check that both show the same song. If they do, find one moment in both, such as the first note, and write "time in the player footage minus time in the screen footage" in seconds as <code>offset</code> under <code>[player]</code>.</p></details>
 <details><summary>The tempo is wrong</summary>
-<p>Write it into <code>project.toml</code>, such as <code>bpm = 150</code>. Leave it out for a song that changes its tempo. Replays then start at the time you give, and not on a beat.</p></details>
+<p>Write it into <code>project.toml</code>, such as <code>bpm = 150</code>. Leave it out for a song that changes its tempo, because the value holds for the whole song. The tool finds the tempo of each part by itself, and <code>plan</code> shows them in its <code>Beat:</code> line.</p></details>
 <details><summary>VOICEVOX does not answer (WSL2)</summary>
 <p>WSL2 cannot always see VOICEVOX on Windows. Write these two lines into <code>.wslconfig</code> in your Windows user folder, run <code>wsl --shutdown</code>, and open Ubuntu again. This needs Windows 11.</p>
 <pre><code>[wsl2]

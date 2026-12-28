@@ -1,7 +1,10 @@
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
-from stepreel import analysis, demo
+from stepreel import analysis, cli, demo
+from stepreel import plan as plans
 
 
 def drums(bpm, phase, length=45):
@@ -56,3 +59,255 @@ def test_movement_is_highest_in_the_busy_part(studied):
     motion = studied["motion"]
     busy = np.mean(motion[int(demo.BUSY[0]):int(demo.BUSY[1])])
     assert busy > 1.3 * np.mean(motion[int(demo.FIRST) + 1:int(demo.BUSY[0])]) > 0
+
+
+def changing_song(tempos, cymbal=0.3, start=0.31):
+    """A song of parts (BPM, beats) without a gap: a bass drum on each beat, and a cymbal between the beats.
+
+    Return the sound, the times of the beats, and the times at which the tempo changes.
+    """
+    random = np.random.default_rng(0)
+    beats, changes, time = [], [], start
+    for bpm, count in tempos:
+        changes.append(time)
+        beats += [(time + number * 60 / bpm, 60 / bpm) for number in range(count)]
+        time += count * 60 / bpm
+    result = 0.02 * random.standard_normal(int((time + 0.5) * analysis.RATE))
+    part = np.arange(4000) / analysis.RATE
+    for beat, period in beats:
+        for at, sound in ((beat, 0.6 * np.sin(2 * np.pi * 55 * part) * np.exp(-14 * part)),
+                          (beat + period / 2, cymbal * random.standard_normal(4000) * np.exp(-60 * part))):
+            first = int(at * analysis.RATE)
+            result[first:first + 4000] += sound[:len(result) - first]
+    return result.astype(np.float32), [beat for beat, _ in beats], changes[1:]
+
+
+SOFLAN = ((150, 50), (75, 24), (150, 50))
+
+
+@pytest.mark.parametrize("cymbal", [0.12, 0.3])
+def test_changes_of_the_tempo_are_found(cymbal):
+    sound, _, changes = changing_song(SOFLAN, cymbal)
+    parts = analysis.tempos(sound)
+    assert [part["bpm"] for part in parts] == pytest.approx([150, 75, 150], rel=0.01)
+    # One beat of the faster tempo, the stricter one of the two.
+    assert [part["from"] for part in parts[1:]] == pytest.approx(changes, abs=60 / 150)
+
+
+@pytest.mark.parametrize("tempos", [SOFLAN, ((140, 60), (190, 80)), ((180, 60), (90, 30), (180, 60))])
+def test_borders_are_on_the_beat_of_their_place(tempos):
+    sound, beats, _ = changing_song(tempos)
+    found = {"tempos": analysis.tempos(sound), "steady": False, "start": 0, "end": len(sound) / analysis.RATE}
+    # Also from halfway between two beats, so that no border of a replay can end up on a cymbal.
+    for time in np.arange(beats[0], beats[-1], 0.1):
+        assert min(abs(analysis.nearest_beat(found, time) - beat) for beat in beats) <= 0.03
+    for beat in beats:
+        for near in (beat - 0.06, beat + 0.06):
+            moved = analysis.nearest_beat(found, near)
+            assert moved == pytest.approx(beat, abs=0.03)
+            assert analysis.nearest_beat(found, moved) == moved
+
+
+def unclear(seed):
+    """Drum hits at random times."""
+    random = np.random.default_rng(seed)
+    result = 0.02 * random.standard_normal(60 * analysis.RATE)
+    part = np.arange(4000) / analysis.RATE
+    time = 0.0
+    while time < 59:
+        first = int(time * analysis.RATE)
+        result[first:first + 4000] += 0.6 * np.sin(2 * np.pi * 55 * part) * np.exp(-14 * part)
+        time += random.uniform(0.15, 0.9)
+    return result.astype(np.float32)
+
+
+@pytest.mark.parametrize("sound", [
+    lambda: unclear(0), lambda: unclear(12), lambda: unclear(34), lambda: unclear(154),
+    lambda: np.zeros(30 * analysis.RATE, np.float32),
+    lambda: np.random.default_rng(1).standard_normal(60 * analysis.RATE).astype(np.float32)])
+def test_nothing_moves_without_a_clear_beat(sound):
+    sound = sound()
+    assert analysis.tempos(sound) == []
+    found = {**analysis.beat(sound), "tempos": [], "start": 0, "end": 60}
+    assert analysis.nearest_beat(found, 12.3456) == 12.3456
+
+
+def test_replay_of_a_song_that_changes_tempo_is_on_the_beat(settings, monkeypatch):
+    sound, beats, _ = changing_song(SOFLAN)
+    # The range of the song starts 10 s into the footage, and the user has not given a tempo.
+    later = replace(settings, start=10.0, end=10.0 + len(sound) / analysis.RATE, player=None, bpm=None)
+    monkeypatch.setattr(analysis, "_samples", lambda *arguments: sound)
+    monkeypatch.setattr(analysis, "motion", lambda *arguments: [])
+    monkeypatch.setattr(analysis, "save", lambda path, data: None)
+    found = analysis.analyze(later)
+    assert [part["bpm"] for part in found["tempos"]] == pytest.approx([150, 75, 150], rel=0.01)
+    # One replay in the slow part, and one over both changes.
+    for start, end in ((beats[55] + 0.1, beats[65] - 0.1), (beats[40] + 0.1, beats[90] - 0.1)):
+        replay = {"kind": "replay", "start": 10 + start, "end": 10 + end, "narration": []}
+        plans.normalize({"segments": [replay]}, found)
+        for border in (replay["start"], replay["end"]):
+            assert min(abs(border - 10 - beat) for beat in beats) <= 0.03
+    assert analysis.analyze(replace(later, bpm=150))["tempos"] == []
+
+
+def half_time_song(bpm, start=0.31):
+    """A song of one tempo in 4/4: 12 bars, 10 bars in half time, and 12 bars. Return the sound and the beats.
+
+    In half time, the bass drum is on beat 1 and 3, the snare on beat 3, and the cymbal on every half beat.
+    Else the bass drum is on every beat, the snare on 2 and 4, and the cymbal between the beats.
+    """
+    random = np.random.default_rng(0)
+    beat = 60 / bpm
+    result = 0.02 * random.standard_normal(int((start + 136 * beat + 0.5) * analysis.RATE))
+    part = np.arange(4000) / analysis.RATE
+
+    def add(at, sound):
+        first = int(at * analysis.RATE)
+        result[first:first + 4000] += sound[:len(result) - first]
+
+    for number in range(136):
+        time, half, place = start + number * beat, 48 <= number < 88, number % 4
+        if not half or place in (0, 2):
+            add(time, 0.6 * np.sin(2 * np.pi * 55 * part) * np.exp(-14 * part))
+        if place == 2 if half else place in (1, 3):
+            add(time, 0.35 * random.standard_normal(4000) * np.exp(-30 * part))
+        for at in (time, time + beat / 2) if half else (time + beat / 2,):
+            add(at, 0.15 * random.standard_normal(4000) * np.exp(-60 * part))
+    return result.astype(np.float32), [start + number * beat for number in range(136)]
+
+
+def analyzed(settings, monkeypatch, sound, start=10.0):
+    """analyze() a song whose range starts `start` seconds into the footage, without a tempo from the user."""
+    later = replace(settings, start=start, end=start + len(sound) / analysis.RATE, player=None, bpm=None)
+    monkeypatch.setattr(analysis, "_samples", lambda *arguments: sound)
+    monkeypatch.setattr(analysis, "motion", lambda *arguments: [])
+    monkeypatch.setattr(analysis, "save", lambda path, data: None)
+    return analysis.analyze(later)
+
+
+@pytest.mark.parametrize("bpm", [145, 150])
+def test_half_time_drums_keep_the_beat_of_the_whole_song(settings, monkeypatch, capsys, bpm):
+    sound, beats = half_time_song(bpm)
+    found = analyzed(settings, monkeypatch, sound)
+    monkeypatch.setattr(analysis, "analyze", lambda project: found)
+    cli.analyze(replace(settings, player=None))
+    assert f"Beat: {bpm} BPM. The bass drum plays at half of it from " in capsys.readouterr().out
+    assert found["steady"] and found["bpm"] == bpm
+    for time in np.arange(beats[0], beats[-1], 0.1):
+        moved = analysis.nearest_beat(found, 10 + time) - 10
+        assert min(abs(moved - beat) for beat in beats) <= 0.03
+
+
+def break_song(bpm, cymbal=0.15, start=0.31):
+    """A song of one tempo in 4/4: 12 bars, a break of 8 bars, and 12 bars. Return the sound and the beats.
+
+    The cymbal is always between the beats. Outside the break, the bass drum is on every beat and the snare on 2
+    and 4. In the break, only the cymbal is left.
+    """
+    random = np.random.default_rng(0)
+    beat = 60 / bpm
+    result = 0.02 * random.standard_normal(int((start + 128 * beat + 0.5) * analysis.RATE))
+    part = np.arange(4000) / analysis.RATE
+
+    def add(at, sound):
+        first = int(at * analysis.RATE)
+        result[first:first + 4000] += sound[:len(result) - first]
+
+    for number in range(128):
+        time = start + number * beat
+        if not 48 <= number < 80:
+            add(time, 0.6 * np.sin(2 * np.pi * 55 * part) * np.exp(-14 * part))
+            if number % 2:
+                add(time, 0.35 * random.standard_normal(4000) * np.exp(-30 * part))
+        add(time + beat / 2, cymbal * random.standard_normal(4000) * np.exp(-60 * part))
+    return result.astype(np.float32), [start + number * beat for number in range(128)]
+
+
+# The second cymbal is loud: more of it is heard in the bass, and the song as a whole may be judged as not steady.
+@pytest.mark.parametrize("cymbal", [0.15, 0.5])
+@pytest.mark.parametrize("bpm", [120, 125, 128, 130, 132, 135, 138, 140, 142, 145, 155, 160, 170, 174])
+def test_break_without_the_bass_drum_does_not_move_the_beat(settings, monkeypatch, bpm, cymbal):
+    sound, beats = break_song(bpm, cymbal)
+    found = analyzed(settings, monkeypatch, sound)
+    if cymbal == 0.15 and bpm not in (155, 160, 170):
+        assert found["steady"]
+    for time in np.arange(beats[0], beats[-1], 0.1):
+        moved = analysis.nearest_beat(found, 10 + time) - 10
+        near = min(abs(moved - beat) for beat in beats) <= 0.03
+        # Only in a song that is not steady as a whole may a time stay where it is.
+        assert near or (not found["steady"] and moved == pytest.approx(time, abs=0.001))
+
+
+def test_half_tempo_keeps_its_own_beat_in_a_song_that_is_steady_as_a_whole(settings, monkeypatch):
+    sound, beats, _ = changing_song(SOFLAN)
+    found = analyzed(settings, monkeypatch, sound)
+    assert found["steady"]
+    assert [part["bpm"] for part in found["tempos"]] == pytest.approx([150, 75, 150], rel=0.01)
+    for time in np.arange(beats[0], beats[-1], 0.1):
+        moved = analysis.nearest_beat(found, 10 + time) - 10
+        assert min(abs(moved - beat) for beat in beats) <= 0.03
+
+
+def patterned_song(parts, start=0.31):
+    """A song of parts (BPM, beats, drum, offset, cymbal) without a gap. Return the sound and the beats.
+
+    The bass drum comes every `drum` beats, first `offset` beats into the part. A cymbal is between the beats.
+    """
+    random = np.random.default_rng(0)
+    length = start + sum(count * 60 / bpm for bpm, count, *_ in parts) + 0.5
+    result = 0.02 * random.standard_normal(int(length * analysis.RATE))
+    part = np.arange(4000) / analysis.RATE
+
+    def add(at, sound):
+        first = int(at * analysis.RATE)
+        result[first:first + 4000] += sound[:len(result) - first]
+
+    beats, time = [], start
+    for bpm, count, drum, offset, cymbal in parts:
+        beat = 60 / bpm
+        for number in range(round(count / drum)):
+            add(time + (offset + number * drum) * beat, 0.6 * np.sin(2 * np.pi * 55 * part) * np.exp(-14 * part))
+        for number in range(count):
+            beats.append(time + number * beat)
+            add(beats[-1] + beat / 2, cymbal * random.standard_normal(4000) * np.exp(-60 * part))
+        time += count * beat
+    return result.astype(np.float32), beats
+
+
+def offbeat_drum(bpm):
+    """One tempo. Twice, the bass drum moves to halfway between the beats."""
+    on, off = (bpm, 64, 1, 0, 0.3), (bpm, 64, 1, 0.5, 0.3)
+    return [on, off, on, off, (bpm, 32, 1, 0, 0.3)]
+
+
+def three_quarter_drum(bpm):
+    """One tempo. Twice, the bass drum comes every three quarters of a beat, and nothing else is heard."""
+    on, off = (bpm, 48, 1, 0, 0.3), (bpm, 64, 0.75, 0, 0.0)
+    return [on, off, on, off, (bpm, 32, 1, 0, 0.3)]
+
+
+def short_slow_end(first, count, tail):
+    """A part at 200 BPM, and after it a part at 110 BPM that is too short to be found."""
+    return [(first, 40, 1, 0, 0.3), (200, count, 1, 0, 0.3), (110, tail, 1, 0, 0.3)]
+
+
+@pytest.mark.parametrize("parts", [
+    offbeat_drum(155), offbeat_drum(159), offbeat_drum(190), three_quarter_drum(105),
+    short_slow_end(115, 80, 8), short_slow_end(115, 80, 10), short_slow_end(130, 80, 10)],
+    ids=["offbeat-155", "offbeat-159", "offbeat-190", "three-quarter-105", "200-110", "200-110-longer",
+         "130-200-110"])
+def test_part_of_a_song_that_is_not_steady_never_moves_off_the_beat(settings, monkeypatch, parts):
+    sound, beats = patterned_song(parts)
+    found = analyzed(settings, monkeypatch, sound)
+    assert not found["steady"]
+    moved_at_all = False
+    for time in np.arange(beats[0], beats[-1], 0.1):
+        moved = analysis.nearest_beat(found, 10 + time) - 10
+        assert min(abs(moved - beat) for beat in beats) <= 0.03 or moved == pytest.approx(time, abs=0.001)
+        moved_at_all |= abs(moved - time) > 0.001
+    # The songs with a change at the end keep their clear parts.
+    assert moved_at_all or parts[0][0] == parts[-1][0]
+
+
+def test_song_with_one_tempo_keeps_one_grid(studied):
+    assert studied["tempos"] == []
