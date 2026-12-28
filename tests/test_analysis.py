@@ -248,5 +248,66 @@ def test_half_tempo_keeps_its_own_beat_in_a_song_that_is_steady_as_a_whole(setti
         assert min(abs(moved - beat) for beat in beats) <= 0.03
 
 
+def patterned_song(parts, start=0.31):
+    """A song of parts (BPM, beats, drum, offset, cymbal) without a gap. Return the sound and the beats.
+
+    The bass drum comes every `drum` beats, first `offset` beats into the part. A cymbal is between the beats.
+    """
+    random = np.random.default_rng(0)
+    length = start + sum(count * 60 / bpm for bpm, count, *_ in parts) + 0.5
+    result = 0.02 * random.standard_normal(int(length * analysis.RATE))
+    part = np.arange(4000) / analysis.RATE
+
+    def add(at, sound):
+        first = int(at * analysis.RATE)
+        result[first:first + 4000] += sound[:len(result) - first]
+
+    beats, time = [], start
+    for bpm, count, drum, offset, cymbal in parts:
+        beat = 60 / bpm
+        for number in range(round(count / drum)):
+            add(time + (offset + number * drum) * beat, 0.6 * np.sin(2 * np.pi * 55 * part) * np.exp(-14 * part))
+        for number in range(count):
+            beats.append(time + number * beat)
+            add(beats[-1] + beat / 2, cymbal * random.standard_normal(4000) * np.exp(-60 * part))
+        time += count * beat
+    return result.astype(np.float32), beats
+
+
+def offbeat_drum(bpm):
+    """One tempo. Twice, the bass drum moves to halfway between the beats."""
+    on, off = (bpm, 64, 1, 0, 0.3), (bpm, 64, 1, 0.5, 0.3)
+    return [on, off, on, off, (bpm, 32, 1, 0, 0.3)]
+
+
+def three_quarter_drum(bpm):
+    """One tempo. Twice, the bass drum comes every three quarters of a beat, and nothing else is heard."""
+    on, off = (bpm, 48, 1, 0, 0.3), (bpm, 64, 0.75, 0, 0.0)
+    return [on, off, on, off, (bpm, 32, 1, 0, 0.3)]
+
+
+def short_slow_end(first, count, tail):
+    """A part at 200 BPM, and after it a part at 110 BPM that is too short to be found."""
+    return [(first, 40, 1, 0, 0.3), (200, count, 1, 0, 0.3), (110, tail, 1, 0, 0.3)]
+
+
+@pytest.mark.parametrize("parts", [
+    offbeat_drum(155), offbeat_drum(159), offbeat_drum(190), three_quarter_drum(105),
+    short_slow_end(115, 80, 8), short_slow_end(115, 80, 10), short_slow_end(130, 80, 10)],
+    ids=["offbeat-155", "offbeat-159", "offbeat-190", "three-quarter-105", "200-110", "200-110-longer",
+         "130-200-110"])
+def test_part_of_a_song_that_is_not_steady_never_moves_off_the_beat(settings, monkeypatch, parts):
+    sound, beats = patterned_song(parts)
+    found = analyzed(settings, monkeypatch, sound)
+    assert not found["steady"]
+    moved_at_all = False
+    for time in np.arange(beats[0], beats[-1], 0.1):
+        moved = analysis.nearest_beat(found, 10 + time) - 10
+        assert min(abs(moved - beat) for beat in beats) <= 0.03 or moved == pytest.approx(time, abs=0.001)
+        moved_at_all |= abs(moved - time) > 0.001
+    # The songs with a change at the end keep their clear parts.
+    assert moved_at_all or parts[0][0] == parts[-1][0]
+
+
 def test_song_with_one_tempo_keeps_one_grid(studied):
     assert studied["tempos"] == []

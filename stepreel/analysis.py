@@ -19,6 +19,9 @@ CHECKED = 4.0    # s of a part whose beats are compared with its grid on their o
 DRIFT = 0.025    # s that the beats of such a piece may be away from the grid
 SOUNDING = 0.8   # of the beats of a part have the bass drum on them
 FAINT = 0.25     # of the loud bass of the song. A part whose beats are weaker than this has no bass drum
+APART = 0.036    # s. Two grids of one tempo whose beats are farther apart than this do not agree
+# A bass drum every three quarters of a beat and the like looks like one of these times the tempo of the song.
+RATIOS = (2 / 3, 3 / 4, 4 / 5, 5 / 6, 6 / 5, 5 / 4, 4 / 3, 3 / 2)
 
 
 def blur(values, kernel):
@@ -269,12 +272,67 @@ def _border(low, one, other):
     one["to"], other["from"] = end, begin
 
 
-def tempos(samples):
+def _trim(low, section):
+    """End a part where the bass drum leaves its grid. `low` is the bass of the whole song.
+
+    The windows at an end of a part may reach into a part with another tempo, which was not found. Going from the
+    middle to each end, the part stops where two of three strong hits are off the beats and the half beats.
+    """
+    times = _beats(section, section["from"], section["to"])
+    usual = np.median(_strongest(low)[np.clip(np.rint(times / FRAME).astype(int), 0, len(low) - 1)])
+    if not usual:
+        return
+    first, last = round(section["from"] / FRAME), round(section["to"] / FRAME) + 1
+    loudest = np.max([np.roll(low, shift) for shift in range(-5, 6)], axis=0)
+    hits = (first + np.flatnonzero((low[first:last] == loudest[first:last]) & (low[first:last] > 0.5 * usual))) * FRAME
+    halves = {"bpm": 2 * section["bpm"], "phase": section["phase"]}
+    middle = (section["from"] + section["to"]) / 2
+    for end, side in (("to", hits[hits >= middle]), ("from", hits[hits < middle][::-1])):
+        recent = [(middle, False)]
+        for time in side:
+            recent.append((time, _off(time, halves) * 60 / halves["bpm"] > 0.03))
+            if sum(off for _, off in recent[-3:]) == 2:
+                first_off = next(number for number in range(max(0, len(recent) - 3), len(recent)) if recent[number][1])
+                section[end] = float(recent[first_off - 1][0])
+                break
+
+
+def _apart(part, other):
+    """How many seconds the two grids are apart in the time of `part`, at most beats of the slower one."""
+    slow, fast = sorted((part, other), key=lambda grid: grid["bpm"])
+    times = _beats(slow, part["from"], part["to"])
+    return float(np.median([_off(time, fast) * 60 / fast["bpm"] for time in times])) if len(times) else 0.0
+
+
+def _near(value, target, within=0.015):
+    return abs(value / target - 1) < within
+
+
+def _doubtful(part, parts, song):
+    """Whether a part of a song that is not steady as a whole cannot be trusted.
+
+    A low sound between the beats makes a part with the right tempo and the wrong place, and a pattern of the bass
+    drum makes a part with a tempo that the song does not have. Both sound like a clear beat inside the part.
+    """
+    ratio = part["bpm"] / song["bpm"]
+    if any(_near(ratio, other, 0.01) for other in RATIOS):
+        return True
+    if any(_near(ratio, times) for times in (0.5, 1, 2)) and _apart(part, song) > APART:
+        return True
+    # Which of two places of one tempo is the beat is not known.
+    return any(_near(other["bpm"], part["bpm"]) and max(_apart(part, other), _apart(other, part)) > APART
+               for other in parts)
+
+
+def tempos(samples, song=None):
     """Return [{"from", "to", "bpm", "phase"}] for a song whose beat changes, else an empty list.
+
+    `song` is what beat() found for the whole song. When that is not steady, a part has to pass more checks.
 
     Seconds count from the first sample. Between two parts, and in a part without a clear beat, there is no entry.
     A part that is shorter than about 11 s is not found.
     """
+    song = song or beat(samples)
     blurred, bass = _envelopes(samples)
     low = np.convolve(onsets(samples, 512, 160, soft=False), [0.25, 0.5, 1, 0.5, 0.25], "same")
     length = len(samples) / RATE
@@ -302,7 +360,15 @@ def tempos(samples):
     sections = [section for section in sections if section["to"] - section["from"] >= WINDOW]
     for section in sections:
         _refit(blurred, bass, low, section, section["from"], section["to"])
+    if not song["steady"]:
+        for section in sections:
+            _trim(low, section)
+        sections = [section for section in sections if section["to"] - section["from"] >= WINDOW]
+        for section in sections:
+            _refit(blurred, bass, low, section, section["from"], section["to"])
     sections = [section for section in sections if _holds(low, section)]
+    if not song["steady"]:
+        sections = [section for section in sections if not _doubtful(section, sections, song)]
     return [{key: round(float(section[key]), 3) for key in ("from", "to", "bpm", "phase")} for section in sections]
 
 
@@ -389,7 +455,7 @@ def analyze(project):
     sound = _samples(project.screen.file, project.start, duration)
     result = {"start": project.start, "end": project.end, **beat(sound, project.bpm), "offset": 0.0}
     # A tempo that the user gives holds for the whole song.
-    parts = [] if project.bpm else tempos(sound)
+    parts = [] if project.bpm else tempos(sound, result)
     # Parts whose beats are all beats of a steady song leave no doubt about the rest of it.
     result["one_grid"] = result["steady"] and all(_on_beats_of(part, result) for part in parts)
     if result["one_grid"]:
