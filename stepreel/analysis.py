@@ -12,6 +12,12 @@ HOP = 160  # 10 ms
 FRAME = HOP / RATE
 MOTION_FPS = 15
 SYNC_RATE = 8000
+WINDOW = 8.0     # s in which the tempo of a part is estimated, for songs that change it
+STEP = 1.0       # s from one window to the next
+HELD = 4         # windows that have to agree before a tempo counts, so about 11 s
+CHECKED = 4.0    # s of a part whose beats are compared with its grid on their own
+DRIFT = 0.025    # s that the beats of such a piece may be away from the grid
+SOUNDING = 0.8   # of the beats of a part have the bass drum on them
 
 
 def blur(values, kernel):
@@ -22,8 +28,11 @@ def blur(values, kernel):
     return np.convolve(values, kernel)[first:first + len(values)]
 
 
-def onsets(samples, window=1024, top=6200):
-    """Return how much new sound up to `top` Hz starts in each 10 ms, as an array without its slow changes."""
+def onsets(samples, window=1024, top=6200, soft=True):
+    """Return how much new sound up to `top` Hz starts in each 10 ms, as an array without its slow changes.
+
+    With `soft`, quiet sounds count almost like loud ones. Without it, a quiet sound counts little.
+    """
     bins = max(2, round(top * window / RATE))
     padded = np.pad(samples, (window // 2, window))
     count = len(samples) // HOP
@@ -33,7 +42,8 @@ def onsets(samples, window=1024, top=6200):
     for first in range(0, count, 4096):
         starts = np.arange(first, min(count, first + 4096)) * HOP
         frames = padded[starts[:, None] + np.arange(window)] * shape
-        spectrum = np.log1p(100 * np.abs(np.fft.rfft(frames, axis=1))[:, 1:bins + 1]).astype(np.float32)
+        spectrum = np.abs(np.fft.rfft(frames, axis=1))[:, 1:bins + 1]
+        spectrum = (np.log1p(100 * spectrum) if soft else spectrum).astype(np.float32)
         previous = np.vstack([spectrum[:1] if before is None else before, spectrum[:-1]])
         strength[first:first + len(starts)] = np.maximum(0, spectrum - previous).mean(axis=1)
         before = spectrum[-1:]
@@ -52,33 +62,54 @@ def _grid(envelope, bpm):
     return best * FRAME, float(scores[best])
 
 
+def _envelopes(samples):
+    """Return the new sound of all pitches and of the bass only, both a little blurred."""
+    shape = [0.25, 0.5, 1, 0.5, 0.25]
+    blurred = np.convolve(onsets(samples), shape, "same")
+    bass = np.convolve(onsets(samples, 512, 160), shape, "same")
+    return blurred, bass if bass.any() else blurred
+
+
+def _fit(envelope, rough, widths=((0.04, 0.1), (0.001, 0.01))):
+    """Return the tempo near `rough` whose beats are the strongest."""
+    for width, step in widths:
+        candidates = np.arange(rough * (1 - width), rough * (1 + width) + step, step)
+        rough = max(candidates, key=lambda value: _grid(envelope, value)[1])
+    return float(rough)
+
+
+def _rounded(bpm):
+    bpm = round(bpm, 2)
+    return float(round(bpm)) if abs(bpm - round(bpm)) <= 0.05 else bpm
+
+
+def _tempo(blurred):
+    """Estimate the tempo of a sound that is not silent."""
+    size = 2 ** math.ceil(math.log2(len(blurred) * 2))
+    spectrum = np.fft.rfft(blurred - blurred.mean(), size)
+    correlation = np.fft.irfft(np.abs(spectrum) ** 2)[: len(blurred)]
+    lags = np.arange(int(60 / 240 / FRAME), int(60 / 70 / FRAME) + 1)
+    # Half and double of a tempo fit almost as well. Prefer the usual range of dance games.
+    prior = np.exp(-0.5 * (np.log2(60 / (lags * FRAME) / 150) / 0.6) ** 2)
+    return _fit(blurred, 60 / (lags[(correlation[lags] * prior).argmax()] * FRAME))
+
+
+def _doubled(bass, bpm):
+    """The bass drum is just as strong halfway, so this was half of the tempo."""
+    return bpm <= 120 and _grid(bass, bpm * 2)[1] > 0.8 * _grid(bass, bpm)[1]
+
+
 def beat(samples, bpm=None):
     """Return {"bpm", "phase", "steady"}. A song that changes tempo is not steady."""
     given = bpm is not None
-    envelope = onsets(samples)
-    blurred = np.convolve(envelope, [0.25, 0.5, 1, 0.5, 0.25], "same")
+    # Cymbals are often between the beats, and the bass drum is on them. So the bass decides where the beat is.
+    blurred, bass = _envelopes(samples)
     if not blurred.any():
         return {"bpm": bpm or 0.0, "phase": 0.0, "steady": False}
     if not given:
-        size = 2 ** math.ceil(math.log2(len(blurred) * 2))
-        spectrum = np.fft.rfft(blurred - blurred.mean(), size)
-        correlation = np.fft.irfft(np.abs(spectrum) ** 2)[: len(blurred)]
-        lags = np.arange(int(60 / 240 / FRAME), int(60 / 70 / FRAME) + 1)
-        # Half and double of a tempo fit almost as well. Prefer the usual range of dance games.
-        prior = np.exp(-0.5 * (np.log2(60 / (lags * FRAME) / 150) / 0.6) ** 2)
-        rough = 60 / (lags[(correlation[lags] * prior).argmax()] * FRAME)
-        for width, step in ((0.04, 0.1), (0.001, 0.01)):
-            candidates = np.arange(rough * (1 - width), rough * (1 + width) + step, step)
-            rough = max(candidates, key=lambda value: _grid(blurred, value)[1])
-        bpm = round(float(rough), 2)
-        if abs(bpm - round(bpm)) <= 0.05:
-            bpm = float(round(bpm))
-    # Cymbals are often between the beats, and the bass drum is on them. So the bass decides where the beat is.
-    bass = np.convolve(onsets(samples, 512, 160), [0.25, 0.5, 1, 0.5, 0.25], "same")
-    if not bass.any():
-        bass = blurred
-    if not given and bpm <= 120 and _grid(bass, bpm * 2)[1] > 0.8 * _grid(bass, bpm)[1]:
-        bpm *= 2  # The bass drum is just as strong halfway, so this was half of the tempo.
+        bpm = _rounded(_tempo(blurred))
+        if _doubled(bass, bpm):
+            bpm *= 2
     _, strength = _grid(blurred, bpm)
     period = 60 / bpm
     phase, _ = _grid(bass, bpm)
@@ -94,6 +125,183 @@ def beat(samples, bpm=None):
     agreeing = np.mean([shift < 0.12 for shift in shifts]) if shifts else 1.0
     steady = bool(strength > 2 * blurred.mean() and agreeing >= 0.7)
     return {"bpm": float(bpm), "phase": round(phase, 3), "steady": steady}
+
+
+def _phase(bass, low, bpm):
+    """Return the place of the beat. The bass drum says which sound it is, and `bass` says when it starts."""
+    rough, _ = _grid(low, bpm)
+    period = 60 / bpm / FRAME
+    beats = np.arange(int((len(bass) - period) / period))
+    near = rough / FRAME + np.arange(-5, 6)
+    positions = np.clip(np.rint(near[:, None] + beats * period).astype(int), 0, len(bass) - 1)
+    return float(near[bass[positions].mean(axis=1).argmax()] * FRAME)
+
+
+def _local(blurred, bass, low):
+    """Return (bpm, phase) of one window, or None when its beat is not clear."""
+    if not blurred.any():
+        return None
+    bpm = _tempo(blurred)
+    # A part at half of the tempo has its cymbals where the other parts have a beat. Only the bass drum tells them
+    # apart, so quiet sounds must count little here.
+    if _doubled(low, bpm):
+        bpm *= 2
+    elif bpm >= 140 and _grid(low, bpm)[1] < 0.6 * _grid(low, bpm / 2)[1]:
+        bpm /= 2  # The bass drum is only on every other beat.
+    if _grid(blurred, bpm)[1] <= 2 * blurred.mean():
+        return None
+    return bpm, _phase(bass, low, bpm)
+
+
+def _off(time, section):
+    """How far `time` is from the nearest beat of the section, in beats."""
+    beats = (time - section["phase"]) * section["bpm"] / 60
+    return abs(beats - round(beats))
+
+
+def _same(one, other, time):
+    """Whether two grids are one: the same tempo, and at `time` the same place of the beat."""
+    period = 60 / other["bpm"]
+    near = other["phase"] + round((time - other["phase"]) / period) * period
+    return abs(other["bpm"] / one["bpm"] - 1) < 0.015 and _off(near, one) < 0.15
+
+
+def _runs(blurred, bass, low):
+    """Return the parts in which window after window has the same beat."""
+    size = int(WINDOW / FRAME)
+    runs, run = [], []
+    for first in range(0, len(blurred) - size + 1, int(STEP / FRAME)):
+        found = _local(*(envelope[first:first + size] for envelope in (blurred, bass, low)))
+        here = found and {"bpm": found[0], "phase": first * FRAME + found[1], "at": first * FRAME}
+        # A tempo that slowly gets faster must not pass as one, so the whole run is compared too.
+        if run and not (here and _same(run[-1], here, here["at"] + WINDOW / 2)
+                        and abs(here["bpm"] / np.median([item["bpm"] for item in run]) - 1) < 0.01):
+            runs.append(run)
+            run = []
+        if here:
+            run.append(here)
+    return [run for run in runs + [run] if len(run) >= HELD]
+
+
+def _refit(blurred, bass, low, section, first, last):
+    """Set the tempo and the phase of a section from the sound between `first` and `last` seconds."""
+    start = max(0, round(first / FRAME))
+    piece = slice(start, round(last / FRAME))
+    section["bpm"] = _rounded(_fit(blurred[piece], section["bpm"], ((0.008, 0.01),)))
+    section["phase"] = start * FRAME + _phase(bass[piece], low[piece], section["bpm"])
+
+
+def _beats(section, first, last):
+    period = 60 / section["bpm"]
+    numbers = np.arange(math.ceil((first - section["phase"]) / period),
+                        math.floor((last - section["phase"]) / period) + 1)
+    return section["phase"] + numbers * period
+
+
+def _strongest(low):
+    """The strongest within 20 ms of each moment."""
+    return np.max([np.roll(low, shift) for shift in range(-2, 3)], axis=0)
+
+
+def _holds(low, section):
+    """Whether the bass drum is on the grid of the section, and stays there.
+
+    Hits at random times are on many beats of some grid by chance, but not on almost all of them. A tempo that
+    slowly changes drifts away from its grid.
+    """
+    times = _beats(section, section["from"], section["to"])
+    at = np.clip(np.rint(times / FRAME).astype(int), 0, len(low) - 1)
+    heard = _strongest(low)[at]
+    usual = np.median(heard)
+    if not usual or np.mean(heard > 0.5 * usual) < SOUNDING:
+        return False
+    away = {}
+    for time, strength in zip(times, heard, strict=True):
+        first = max(0, round(time / FRAME) - 8)
+        near = low[first:round(time / FRAME) + 9]
+        if strength > 0.5 * usual and len(near):
+            away.setdefault(int((time - section["from"]) / CHECKED), []).append((first + near.argmax()) * FRAME - time)
+    # The peaks may be a little before or after the grid everywhere. Only a change of that counts.
+    usual_away = np.median([value for found in away.values() for value in found])
+    return all(abs(np.median(found) - usual_away) <= DRIFT for found in away.values() if len(found) >= 3)
+
+
+def _border(low, one, other):
+    """End the section `one` and begin `other`, at the beat that explains the bass drum between them best."""
+    first, last = (one["first"] + one["last"]) / 2, (other["first"] + other["last"]) / 2
+    # The strongest within 20 ms, so that a beat of both grids is equally strong on both.
+    near = _strongest(low)
+    sides = []
+    for section in (one, other):
+        times = _beats(section, first, last)
+        heard = near[np.clip(np.rint(times / FRAME).astype(int), 0, len(low) - 1)]
+        usual = np.median(near[np.clip(np.rint(_beats(section, section["first"], section["last"]) / FRAME)
+                                       .astype(int), 0, len(low) - 1)]) or 1.0
+        sides.append((times, np.minimum(heard / usual, 1.0)))
+    (before, early), (after, late) = sides
+    borders = np.unique(np.concatenate([before, after]))
+    # A beat that sounds counts for its grid, and a beat of the grid without a sound against it.
+    # Both grids often share a beat. It counts for one side only, also when the two differ by rounding.
+    scores = [(early[before < time - 0.05] - 0.5).sum() + (late[after >= time - 0.05] - 0.5).sum()
+              for time in borders]
+    # Where two places explain it about as well, the faster grid gets the shorter share: a beat of the slower one
+    # is seldom wrong, but the faster one may put a beat on a cymbal.
+    near = borders[np.array(scores) >= max(scores) - 0.25]
+    border = float(near[0] if one["bpm"] > other["bpm"] else near[-1])
+
+    def reach(times, strength):
+        """Go towards the border until two beats in a row are silent."""
+        found, silent = times[0] if len(times) else border, 0
+        for time, value in zip(times, strength, strict=True):
+            silent = 0 if value > 0.35 else silent + 1
+            if silent == 2:
+                break
+            if not silent:
+                found = time
+        return float(found)
+
+    end = reach(before[before <= border], early[before <= border])
+    begin = reach(after[after >= border][::-1], late[after >= border][::-1])
+    if begin - end <= 120 / min(one["bpm"], other["bpm"]) + 0.05:
+        end = begin = border
+    one["to"], other["from"] = end, begin
+
+
+def tempos(samples):
+    """Return [{"from", "to", "bpm", "phase"}] for a song whose beat changes, else an empty list.
+
+    Seconds count from the first sample. Between two parts, and in a part without a clear beat, there is no entry.
+    A part that is shorter than about 11 s is not found.
+    """
+    blurred, bass = _envelopes(samples)
+    low = np.convolve(onsets(samples, 512, 160, soft=False), [0.25, 0.5, 1, 0.5, 0.25], "same")
+    length = len(samples) / RATE
+    sections = []
+    for run in _runs(blurred, bass, low):
+        section = {"bpm": float(np.median([item["bpm"] for item in run])), "phase": 0.0,
+                   "first": run[0]["at"], "last": run[-1]["at"] + WINDOW}
+        _refit(blurred, bass, low, section, section["first"], section["last"])
+        if sections and _same(sections[-1], section, section["first"]):
+            sections[-1]["last"] = section["last"]
+        else:
+            sections.append(section)
+    if len(sections) < 2:
+        return []
+    # A window at an end of the song may hold silence, so the outer parts reach as far as the song.
+    for section in sections:
+        section["from"], section["to"] = section["first"], section["last"]
+    if sections[0]["from"] < WINDOW:
+        sections[0]["from"] = 0.0
+    if sections[-1]["to"] > length - WINDOW:
+        sections[-1]["to"] = length
+    for one, other in zip(sections, sections[1:], strict=False):
+        _border(low, one, other)
+    # A part that its neighbours left too short to check is dropped.
+    sections = [section for section in sections if section["to"] - section["from"] >= WINDOW]
+    for section in sections:
+        _refit(blurred, bass, low, section, section["from"], section["to"])
+    sections = [section for section in sections if _holds(low, section)]
+    return [{key: round(float(section[key]), 3) for key in ("from", "to", "bpm", "phase")} for section in sections]
 
 
 def _match(part, other):
@@ -150,6 +358,12 @@ def analyze(project):
     sound = _samples(project.screen.file, project.start, duration)
     result = {"start": project.start, "end": project.end, **beat(sound, project.bpm), "offset": 0.0}
     result["phase"] = round(result["phase"] + project.start, 3)
+    # A tempo that the user gives holds for the whole song.
+    parts = [] if project.bpm else tempos(sound)
+    if result["steady"] and all(abs(part["bpm"] / result["bpm"] - 1) < 0.015 for part in parts):
+        parts = []  # One tempo all the way. The grid of the whole song is the more exact one.
+    result["tempos"] = [{**part, **{key: round(part[key] + project.start, 3) for key in ("from", "to", "phase")}}
+                        for part in parts]
 
     player = project.player
     if player and player.offset is not None:
@@ -181,11 +395,24 @@ def analyze(project):
 
 
 def nearest_beat(analysis, time):
-    """Move a time to the nearest beat, when the tempo is known well enough."""
-    if not analysis["steady"]:
+    """Move a time to the nearest beat, when the beat is known well enough at this time."""
+    parts = analysis.get("tempos")
+    if not parts:
+        if not analysis["steady"]:
+            return time
+        parts = [{"from": -math.inf, "to": math.inf, "bpm": analysis["bpm"], "phase": analysis["phase"]}]
+    found = []
+    for part in parts:
+        period = 60 / part["bpm"]
+        if not part["from"] - period / 2 <= time <= part["to"] + period / 2:
+            continue
+        number = round((time - part["phase"]) / period)
+        beats = (part["phase"] + (number + step) * period for step in (-1, 0, 1))
+        # A beat at a border may be a few milliseconds on the other side of it.
+        found += [beat for beat in beats if part["from"] - 0.03 <= beat <= part["to"] + 0.03]
+    if not found:
         return time
-    period = 60 / analysis["bpm"]
-    moved = analysis["phase"] + round((time - analysis["phase"]) / period) * period
+    moved = min(found, key=lambda beat: abs(beat - time))
     return round(min(max(moved, analysis["start"]), analysis["end"]), 4)
 
 

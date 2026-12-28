@@ -66,7 +66,7 @@
 <figcaption>足元の映像がないとき</figcaption></figure>
 </div>
 <h3>スローは拍から始め、拍で終える</h3>
-<p>曲のテンポと拍を音から調べ、スローの始まりと終わりを一番近い拍に動かします。遅くしても音の高さは変わらないので、どの曲かが分かります。テンポの変わる曲では、誤った拍に合わせないように、何も動かしません。</p>
+<p>曲のテンポと拍を音から調べ、スローの始まりと終わりを一番近い拍に動かします。遅くしても音の高さは変わらないので、どの曲かが分かります。途中でテンポの変わる曲では、同じテンポが続く所ごとに拍を調べます。拍がはっきりしない所は、誤った拍に合わせないように、何も動かしません。少しずつ速くなる曲には対応していません。</p>
 <div class="pair wide">
 <figure><img src="feet.jpg" alt="スローの場面。足元の映像を大きく見せ、ゲーム画面を小さく並べている" width="1280" height="720" loading="lazy"><figcaption>足運びを説明するスローでは、足元を大きくします。</figcaption></figure>
 <figure><img src="arrows.jpg" alt="スローの場面。ゲーム画面を大きく見せ、足元を小さく並べている" width="1280" height="720" loading="lazy"><figcaption>譜面の読み方を説明するスローでは、画面を大きくします。</figcaption></figure>
@@ -252,7 +252,7 @@ blur = [[900, 120, 180, 420]]</code></pre>
 <details><summary>「The sound of the two files does not match」と出る</summary>
 <p>2つの映像の音から、時刻を合わせられませんでした。同じ曲の映像かを確かめます。合っているときは、曲の最初の音などの同じ瞬間を両方で探し、「足元の時刻-画面の時刻」を <code>[player]</code> の <code>offset</code> に秒で書きます。</p></details>
 <details><summary>テンポが違う</summary>
-<p><code>project.toml</code> に <code>bpm = 150</code> のように書きます。途中でテンポの変わる曲では書きません。その場合、スローは拍に合わせず、指定した時刻のまま始まります。</p></details>
+<p><code>project.toml</code> に <code>bpm = 150</code> のように書きます。途中でテンポの変わる曲では書きません。書くと、曲全体をそのテンポとして拍に合わせます。テンポは区間ごとに自動で調べ、<code>plan</code> の表示の <code>Beat:</code> の行に出ます。</p></details>
 <details><summary>VOICEVOXが答えない(WSL2)</summary>
 <p>WindowsのVOICEVOXは、そのままではWSL2から見えないことがあります。Windowsのユーザーフォルダにある <code>.wslconfig</code> に次の2行を書き、<code>wsl --shutdown</code> の後でUbuntuを開き直します。Windows 11が必要です。</p>
 <pre><code>[wsl2]

@@ -159,7 +159,8 @@ def prompt(project, analysis, pictures):
     values = analysis["motion"]
     step = max(1, math.ceil(len(values) / 90))
     grouped = [round(max(values[i:i + step]), 1) for i in range(0, len(values), step)]
-    tempo = f"{analysis['bpm']:g} BPM" if analysis["steady"] else "not known, or it changes. Do not mention a tempo."
+    one_tempo = analysis["steady"] and not analysis.get("tempos")
+    tempo = f"{analysis['bpm']:g} BPM" if one_tempo else "not known, or it changes. Do not mention a tempo."
     return PROMPT.format(
         title=project.title, artist=project.artist or "not given", chart=project.chart or "not given",
         start=analysis["start"], end=analysis["end"], tempo=tempo, step=step, motion=grouped,
